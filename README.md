@@ -8,7 +8,8 @@ Online booking for the Bovann OCD Live live-stream studio in Lomé: customers ch
 - API reference: [docs/api.md](docs/api.md)
 - Staging deployment: [docs/deployment.md](docs/deployment.md)
 - Progress & next steps: [docs/progress.md](docs/progress.md)
-- Working with Claude Code: [CLAUDE.md](CLAUDE.md) (role, workflow, commands, current status)
+- Working with Claude Code: [CLAUDE.md](CLAUDE.md) (role, the agent team and its workflow, commands, current status)
+- Feature plan and specs: [docs/PLAN.md](docs/PLAN.md), [docs/specs/](docs/specs/)
 
 ## Repository layout
 

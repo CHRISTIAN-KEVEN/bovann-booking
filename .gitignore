@@ -16,3 +16,10 @@ coverage/
 # Claude Code: personal, never committed
 CLAUDE.local.md
 .claude/settings.local.json
+
+# Claude Code session state (acceptance test unlock marker)
+.claude/state/
+
+# Playwright output
+e2e/test-results/
+e2e/playwright-report/

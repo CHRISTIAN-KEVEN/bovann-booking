@@ -59,6 +59,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Approved acceptance tests are unchanged (docs/PLAN.md locks)
+        run: pnpm acceptance:lock
+
       - name: Migrations apply, roll back and re-apply cleanly
         run: |
           pnpm --filter @bovann/api db:migrate
@@ -71,6 +74,74 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  e2e:
+    name: End-to-end (Playwright, phone and desktop)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root_ci
+          MYSQL_DATABASE: bovann_e2e
+          MYSQL_USER: bovann
+          MYSQL_PASSWORD: bovann_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot_ci"
+          --health-interval=5s --health-timeout=3s --health-retries=20
+
+    env:
+      DATABASE_URL: mysql://bovann:bovann_ci@127.0.0.1:3306/bovann_e2e
+      PAYMENT_PROVIDER: mock
+      OTP_TRANSPORT: simulated
+      OTP_SECRET: e2e-only-secret-not-used-anywhere-else
+      EMAIL_TRANSPORT: disabled
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_PAYMENT_SIMULATION: 'true'
+      E2E_API_CMD: node apps/api/dist/main.js
+      E2E_WEB_CMD: node apps/web/.next/standalone/apps/web/server.js
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (website with simulated payments, as on staging)
+        run: |
+          pnpm build
+          cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
+
+      - name: Database
+        run: pnpm db:migrate && pnpm db:seed
+
+      - name: Install the browser
+        run: pnpm --filter @bovann/e2e exec playwright install --with-deps chromium
+
+      - name: Run the journeys and acceptance tests
+        run: pnpm e2e
+
+      - name: Screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
 
   staging-smoke:
     name: Staging stack (Docker build, deploy, smoke test)

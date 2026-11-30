@@ -1,7 +1,7 @@
 {
   "name": "bovann-booking",
   "private": true,
-  "description": "Bovann OCD Live — booking system for live-stream studio slots",
+  "description": "Bovann OCD Live \u2014 booking system for live-stream studio slots",
   "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=22"
@@ -12,12 +12,14 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "pnpm -r test",
+    "test": "pnpm -r test && node --test scripts/*.test.mjs",
     "dev:api": "pnpm --filter @bovann/api dev",
     "dev:web": "pnpm --filter @bovann/web dev",
     "db:migrate": "pnpm --filter @bovann/api db:migrate",
     "db:rollback": "pnpm --filter @bovann/api db:rollback",
-    "db:seed": "pnpm --filter @bovann/api db:seed"
+    "db:seed": "pnpm --filter @bovann/api db:seed",
+    "acceptance:lock": "node scripts/check-acceptance-lock.mjs",
+    "e2e": "pnpm --filter @bovann/e2e test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
