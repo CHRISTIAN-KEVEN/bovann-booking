@@ -96,15 +96,71 @@ describe('check', () => {
     );
   });
 
-  it('warns about acceptance tests that no feature lists', () => {
+  it('fails on acceptance tests that no feature lists (README files excepted)', () => {
     write('e2e/acceptance/F-99-stray.spec.ts', 'x');
+    write('e2e/acceptance/README.md', 'x');
     const lock = lockOf(root, [API, E2E]);
-    const { errors, warnings } = check(root, plan([row('building', lock)]));
-    assert.deepEqual(errors, []);
-    assert.match(warnings[0], /F-99-stray.spec.ts is not listed/);
+    const { errors } = check(root, plan([row('building', lock)]));
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /F-99-stray.spec.ts is not listed/);
+  });
+
+  it('reads decorated statuses and refuses unknown ones', () => {
+    for (const status of ['`building`', '**Building**', '_review_']) {
+      assert.match(check(root, plan([row(status, '')])).errors[0], /never approved/, status);
+    }
+    assert.match(check(root, plan([row('buidling', '')])).errors[0], /unknown status "buidling"/);
+  });
+
+  it('gives the same lock for CRLF and LF line endings (Windows checkouts)', () => {
+    const lf = lockOf(root, [API, E2E]);
+    write(API, "it('AC-1', () => {});\r\n");
+    assert.equal(lockOf(root, [API, E2E]), lf);
+  });
+
+  it('keeps an escaped pipe inside a cell', () => {
+    const [r] = parsePlan(plan([row('spec', '').replace('| Pass |', '| A \\| B |')]));
+    assert.equal(r.status, 'spec');
+  });
+
+  it('refuses a duplicate feature ID', () => {
+    const lock = lockOf(root, [API, E2E]);
+    assert.match(
+      check(root, plan([row('building', lock), row('building', lock)])).errors[0],
+      /twice/,
+    );
   });
 
   it('gives the same lock whatever order the files are listed in', () => {
     assert.equal(lockOf(root, [API, E2E]), lockOf(root, [E2E, API]));
+  });
+});
+
+describe('compared with main', () => {
+  it('refuses removing, changing or emptying a lock that main has, unless Keven approved', () => {
+    const lock = lockOf(root, [API, E2E]);
+    const base = plan([row('done', lock)]);
+    write(API, "it.skip('AC-1', () => {});\n");
+    const newLock = lockOf(root, [API, E2E]);
+    const cases = {
+      removed: plan([]),
+      changed: plan([row('done', newLock)]),
+      emptied: plan([row('tests', '')]),
+    };
+    for (const [name, current] of Object.entries(cases)) {
+      const blocked = check(root, current, { basePlan: base });
+      assert.ok(
+        blocked.errors.some((e) => /compared with main/.test(e)),
+        name,
+      );
+      const approved = check(root, current, { basePlan: base, changeApproved: true });
+      assert.ok(!approved.errors.some((e) => /compared with main/.test(e)), name);
+      assert.ok(approved.notices.length > 0, name);
+    }
+  });
+
+  it('accepts a new lock that main does not have yet (checkpoint 1 in this PR)', () => {
+    const lock = lockOf(root, [API, E2E]);
+    assert.deepEqual(check(root, plan([row('building', lock)]), { basePlan: plan([]) }).errors, []);
   });
 });

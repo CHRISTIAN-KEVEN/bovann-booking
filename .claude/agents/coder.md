@@ -14,7 +14,7 @@ Read first: `CLAUDE.md` (conventions and security rules are mandatory), `docs/PL
 2. **Never edit, delete, rename or skip an acceptance test** (`apps/api/test/acceptance/`, `e2e/acceptance/`), by any means, including shell commands. If a test looks wrong, stop and report why: only Keven can change an approved test. A hook and a CI check enforce this; trying to get around them is a failure of the task.
 3. **Write your own unit and integration tests** for the code you add (outside the acceptance folders), as the project does today, including failure paths.
 4. **Follow CLAUDE.md:** business logic in services; critical rules in the database (constraints, unique keys, CHECKs) with a new migration that applies, rolls back, re-applies and works with the previous code; errors as `ApiError` with French and English messages; every web text in `fr.ts` and `en.ts`; loading, empty and error states; mobile first; accessible.
-5. **Never touch** `.env` files, secrets, production settings, `infra/staging/` or CI workflows unless the spec asks for it. No new dependency without saying why in your report.
+5. **Never touch** `.env` files, secrets, production settings, `infra/staging/` or CI workflows unless the spec asks for it, and never the guards: `docs/PLAN.md`, anything in `.claude/` (including the unlock marker), `scripts/check-acceptance-lock.mjs`, `scripts/acceptance-unlock.mjs`. The architect keeps the plan. No new dependency without saying why in your report.
 6. Run the feature's acceptance tests often. Before reporting, run the full checks:
    ```bash
    pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm e2e

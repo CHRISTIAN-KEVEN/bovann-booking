@@ -71,13 +71,13 @@ Since 2026-11-30, features are built by a small team of agents with two human ch
 ### A feature, step by step
 
 1. **Spec.** On a branch `feature/F-XX-short-name`, the architect interviews Keven one question at a time and writes `docs/specs/F-XX-short-name.md` from `docs/specs/TEMPLATE.md`: user stories, acceptance criteria a machine can check, the contract (endpoints, errors, data rules, screens with their exact texts), non-goals. Every new or changed screen gets a mockup (claude.ai Design). The feature gets a row in `docs/PLAN.md` (status `spec`).
-2. **Tests first.** The architect creates `.claude/state/acceptance-unlocked`, asks the tester to write the acceptance tests (`apps/api/test/acceptance/`, `e2e/acceptance/`) and to show they fail for the right reason, then deletes the marker. Status `tests`. Commit `F-XX: spec and acceptance tests`, push, open a **draft** PR (CI is red on the new tests: expected).
-3. **Checkpoint 1: Keven approves the spec and the tests.** The architect records the lock (`node scripts/check-acceptance-lock.mjs --hash F-XX`) and the commit in `docs/PLAN.md`. Status `building`. From now on the tests are the definition of done; changing one needs Keven again.
-4. **Build.** The coder works until the acceptance tests and all checks pass. **3 failed attempts → `blocked`**: the architect writes what was tried in `docs/progress.md` and asks Keven, instead of lowering the bar.
+2. **Tests first.** The architect runs `node scripts/acceptance-unlock.mjs on`, asks the tester to write the acceptance tests (`apps/api/test/acceptance/`, `e2e/acceptance/`) and to show they fail for the right reason, then runs `node scripts/acceptance-unlock.mjs off`. The architect lists the test files in the feature's `PLAN.md` row (CI refuses acceptance tests that no row lists). Status `tests`. Commit `F-XX: spec and acceptance tests`, push, open a **draft** PR (CI is red on the new tests: expected).
+3. **Checkpoint 1: Keven approves the spec and the tests.** The architect records the lock (`node scripts/check-acceptance-lock.mjs --hash F-XX`) and the commit in `docs/PLAN.md`. Status `building`. From now on the tests are the definition of done. Changing one needs Keven again: once the lock is on `main`, CI refuses any change to it unless **Keven** adds the label `tests-change-approved` to the PR (agents never add it).
+4. **Build.** The coder works until the acceptance tests and all checks pass. The architect counts each coder run that ends without passing in the **Attempts** column. **3 failed attempts → `blocked`**: the architect writes what was tried in `docs/progress.md` and asks Keven, instead of lowering the bar.
 5. **Review.** The reviewer checks the diff against the spec (drift), the locked tests and these rules. Blockers and Should-fix findings go back to the coder (or are explained). The review is posted on the PR with what was fixed. Status `review`.
-6. **Verify.** The tester runs everything CI runs, including `pnpm e2e` and the acceptance lock: no regressions anywhere.
+6. **Verify.** The tester runs everything CI runs, including `pnpm e2e` and the acceptance lock: no regressions anywhere. Every end-to-end test fails on a console error or a page error. Screens or states the end-to-end tests don't cover are checked by hand in a real browser at phone (390 px) and desktop (1440 px) widths, in French and English, with no console errors.
 7. **Docs.** `docs/progress.md` (what was built, decisions, problems found and by whom, metrics), the "Current status" above, and `requirements.md`, `architecture.md`, `api.md` where they change.
-8. **Checkpoint 2: Keven approves the merge.** The architect marks the PR ready and reports: what changed, how it was checked, the screenshots (CI artifact `e2e-report`), the decisions to confirm. **Merge only when Keven says "merge"** (squash), then status `done`; staging deploys by itself.
+8. **Checkpoint 2: Keven approves the merge.** The architect sets the status to `done` in the PR's last commit, marks the PR ready and reports: what changed, how it was checked, the screenshots (CI artifact `e2e-report`), the decisions to confirm. **Merge only when Keven says "merge"** (squash); staging deploys by itself. If Keven asks for changes instead, the status goes back to `review`.
 
 **Small changes** (a bug fix, a chore, docs) skip steps 1–3: no spec or locked tests, but still tests, the reviewer, green CI, and Keven's "merge".
 
@@ -105,11 +105,13 @@ pnpm --filter @bovann/api admin:create --email … --name "…"
 pnpm e2e                         # Playwright journeys + acceptance tests, phone and desktop
                                  # (starts API and website if not running; E2E_CHROME_CHANNEL=chrome
                                  # uses an installed Chrome instead of Playwright's browser)
-pnpm acceptance:lock             # approved acceptance tests unchanged (CI runs it)
+pnpm acceptance:lock             # approved acceptance tests unchanged (CI also compares with main)
 node scripts/check-acceptance-lock.mjs --hash F-XX   # lock to record at checkpoint 1
+node scripts/acceptance-unlock.mjs on|off            # architect only: tester writes tests (step 2)
 ```
 
-- **End-to-end tests** (`e2e/`): `journeys/` are regression tests of existing flows (anyone updates them); `acceptance/` are locked. Find elements by role and visible text, never by CSS class. They run against the dev database and simulated payments; the website needs `NEXT_PUBLIC_PAYMENT_SIMULATION=true`.
+- **End-to-end tests** (`e2e/`): `journeys/` are regression tests of existing flows (anyone updates them); `acceptance/` are locked. Import `test` from `e2e/support/test.ts` (it fails on console errors); accounts, passes and review hours come from `e2e/support/accounts.ts`, through the real API. Find elements by role and visible text, never by CSS class. When Playwright starts the API itself, it uses a build with simulated payments and codes and raised per-connection limits; a dev API you started yourself keeps its own settings (limits of 5 payments a minute will make repeated runs fail). Each run adds bookings, sellers and lives to the database: set `E2E_DATABASE_URL` to a separate database to keep your dev data clean. The website needs `NEXT_PUBLIC_PAYMENT_SIMULATION=true`.
+- **The hook** (`.claude/hooks/protect-acceptance.mjs`) is a speed bump that works where Claude Code runs project hooks (check with `/hooks`); in the cloud session that built it, it did not fire. The gate that always holds is the CI lock.
 
 - The api and web `build`/`dev` scripts build `packages/shared` first. If types from `@bovann/shared` look missing, run `pnpm --filter @bovann/shared build`.
 - **Demo payments:** `PAYMENT_PROVIDER=mock` in the API. The web shows the "Simuler un paiement" buttons only when built with `NEXT_PUBLIC_PAYMENT_SIMULATION=true` (it is read at build time).

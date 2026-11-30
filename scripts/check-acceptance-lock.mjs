@@ -2,19 +2,26 @@
 /* eslint-disable no-console -- a command-line tool: printing is its job */
 // Keeps approved acceptance tests unchanged (see docs/PLAN.md and CLAUDE.md "How we work").
 //
-//   node scripts/check-acceptance-lock.mjs            check every locked feature (CI runs this)
-//   node scripts/check-acceptance-lock.mjs --hash F-07 print the lock of F-07's acceptance tests,
-//                                                      to record in docs/PLAN.md at approval
+//   node scripts/check-acceptance-lock.mjs                   check every locked feature
+//   node scripts/check-acceptance-lock.mjs --base origin/main also compare the locks with main's
+//                                                             PLAN.md (CI does this on PRs)
+//   node scripts/check-acceptance-lock.mjs --hash F-07        print F-07's lock, to record in
+//                                                             docs/PLAN.md at checkpoint 1
 //
-// A feature's lock is a SHA-256 over its acceptance test files (path + content, in path order).
-// A content fingerprint, not a commit: it still holds after the branch is squash-merged, so a
-// later feature can't quietly change an earlier feature's tests either.
+// A feature's lock is a SHA-256 over its acceptance test files (path + content with LF line
+// endings, in path order). A content fingerprint, not a commit: it still holds after the branch
+// is squash-merged, so a later feature can't quietly change an earlier feature's tests either.
+// Comparing with main's PLAN.md closes the remaining gap: a PR can't drop or rewrite a lock that
+// main already has, unless Keven labels the PR `tests-change-approved`.
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ACCEPTANCE_DIRS = ['apps/api/test/acceptance', 'e2e/acceptance'];
+export const STATUSES = ['todo', 'spec', 'tests', 'building', 'review', 'done', 'blocked'];
+const LOCKED_STATUSES = ['building', 'review', 'done'];
 const START = '<!-- acceptance-lock:start -->';
 const END = '<!-- acceptance-lock:end -->';
 
@@ -25,7 +32,7 @@ export function parsePlan(markdown) {
   if (start < 0 || end < start) throw new Error('docs/PLAN.md: acceptance-lock markers not found');
   const lines = markdown
     .slice(start + START.length, end)
-    .split('\n')
+    .split(/\r?\n/)
     .map((l) => l.trim())
     .filter((l) => l.startsWith('|'));
   if (lines.length < 2) return [];
@@ -39,28 +46,34 @@ export function parsePlan(markdown) {
   return lines.slice(2).map((line) => {
     const c = cells(line);
     return {
-      id: c[iId] ?? '',
-      status: (c[iStatus] ?? '').toLowerCase(),
-      files: [...(c[iTests] ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1]),
+      id: plain(c[iId]),
+      // Markdown decoration is ignored: `building`, **Building** and building are the same.
+      status: plain(c[iStatus]).toLowerCase(),
+      files: [...(c[iTests] ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1].trim()),
       lock: ((c[iLock] ?? '').match(/[0-9a-f]{16,64}/) ?? [''])[0],
     };
   });
 }
 
+function plain(cell = '') {
+  return cell.replace(/[`*_]/g, '').trim();
+}
+
 function cells(line) {
+  // Split on table pipes, not on escaped ones (`\|`) inside a cell.
   return line
     .replace(/^\||\|$/g, '')
-    .split('|')
-    .map((c) => c.trim());
+    .split(/(?<!\\)\|/)
+    .map((c) => c.trim().replace(/\\\|/g, '|'));
 }
 
 /** SHA-256 (first 16 hex characters) over the files' paths and contents, in path order. */
 export function lockOf(root, files) {
   const hash = createHash('sha256');
   for (const file of [...files].sort()) {
-    hash.update(`${file}\0`);
-    hash.update(readFileSync(join(root, file)));
-    hash.update('\0');
+    // LF only, so a lock computed on Windows (CRLF checkout) matches CI.
+    const content = readFileSync(join(root, file), 'utf8').replace(/\r\n/g, '\n');
+    hash.update(`${file}\0${content}\0`);
   }
   return hash.digest('hex').slice(0, 16);
 }
@@ -76,17 +89,30 @@ function listAcceptanceFiles(root) {
     }
   };
   for (const d of ACCEPTANCE_DIRS) walk(join(root, d));
-  return found;
+  return found.filter((f) => !/(^|\/)(README\.md|\.gitkeep)$/.test(f));
 }
 
-/** Problems that must fail CI, and warnings. */
-export function check(root, planMarkdown) {
+/**
+ * Problems that must fail CI. `basePlan` (main's PLAN.md), when given, adds the rule that a
+ * lock main already has can't be removed or changed without `changeApproved`.
+ */
+export function check(root, planMarkdown, { basePlan, changeApproved = false } = {}) {
   const rows = parsePlan(planMarkdown);
   const errors = [];
-  const warnings = [];
+  const notices = [];
   const listed = new Set();
+  const seen = new Set();
   for (const row of rows) {
+    if (!row.id) errors.push('docs/PLAN.md: a row has no ID');
+    if (seen.has(row.id)) errors.push(`${row.id}: appears twice in docs/PLAN.md`);
+    seen.add(row.id);
     row.files.forEach((f) => listed.add(f));
+    if (!STATUSES.includes(row.status)) {
+      errors.push(
+        `${row.id}: unknown status "${row.status}" (expected one of: ${STATUSES.join(', ')})`,
+      );
+      continue;
+    }
     for (const file of row.files) {
       if (!ACCEPTANCE_DIRS.some((d) => file.startsWith(`${d}/`))) {
         errors.push(
@@ -94,10 +120,10 @@ export function check(root, planMarkdown) {
         );
       }
     }
-    const needsLock = ['building', 'review', 'done'].includes(row.status);
     if (!row.lock) {
-      if (needsLock)
+      if (LOCKED_STATUSES.includes(row.status)) {
         errors.push(`${row.id}: status "${row.status}" but no lock: its tests were never approved`);
+      }
       continue;
     }
     if (row.files.length === 0) {
@@ -118,11 +144,47 @@ export function check(root, planMarkdown) {
     }
   }
   for (const file of listAcceptanceFiles(root)) {
-    if (!listed.has(file) && !file.endsWith('.gitkeep') && !file.endsWith('README.md')) {
-      warnings.push(`${file} is not listed under any feature in docs/PLAN.md`);
+    if (!listed.has(file)) {
+      errors.push(
+        `${file} is not listed under any feature in docs/PLAN.md (Acceptance tests column)`,
+      );
     }
   }
-  return { rows, errors, warnings };
+  if (basePlan) {
+    const current = new Map(rows.map((r) => [r.id, r]));
+    for (const before of parsePlan(basePlan).filter((r) => r.lock)) {
+      const now = current.get(before.id);
+      const change = !now
+        ? `${before.id}: its row was removed from docs/PLAN.md`
+        : now.lock !== before.lock
+          ? `${before.id}: its lock changed from ${before.lock} to ${now.lock || '(none)'}`
+          : now.files.join() !== before.files.join()
+            ? `${before.id}: its list of acceptance tests changed`
+            : null;
+      if (!change) continue;
+      if (changeApproved)
+        notices.push(`${change} (approved by Keven: label tests-change-approved)`);
+      else {
+        errors.push(
+          `${change} compared with main. Approved tests change only with Keven's approval: ` +
+            'he adds the label tests-change-approved to the pull request.',
+        );
+      }
+    }
+  }
+  return { rows, errors, notices };
+}
+
+function planAt(root, ref) {
+  try {
+    return execFileSync('git', ['show', `${ref}:docs/PLAN.md`], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  } catch {
+    return null; // no PLAN.md on that ref yet: nothing to compare
+  }
 }
 
 function main() {
@@ -136,17 +198,29 @@ function main() {
     console.log(lockOf(root, row.files));
     return;
   }
-  const { rows, errors, warnings } = check(root, plan);
-  warnings.forEach((w) => console.warn(`warning: ${w}`));
+  const baseRef = args[0] === '--base' ? args[1] : null;
+  const basePlan = baseRef ? planAt(root, baseRef) : null;
+  const changeApproved = process.env.ACCEPTANCE_CHANGE_APPROVED === 'true';
+  const { rows, errors, notices } = check(root, plan, { basePlan, changeApproved });
+  notices.forEach((n) => console.log(`notice: ${n}`));
   if (errors.length) {
     errors.forEach((e) => console.error(`error: ${e}`));
     process.exit(1);
   }
   const locked = rows.filter((r) => r.lock).length;
-  console.log(`Acceptance tests: ${locked} approved feature(s) checked, all unchanged.`);
+  const compared = basePlan ? ` and compared with ${baseRef}` : '';
+  console.log(`Acceptance tests: ${locked} approved feature(s) checked${compared}, all unchanged.`);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+function isMain() {
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1] ?? '');
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   try {
     main();
   } catch (e) {

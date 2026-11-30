@@ -13,7 +13,13 @@ export async function openFirstAvailableDay(page: Page): Promise<void> {
       await open.first().click();
       return;
     }
+    const current = await days.getAttribute('aria-label');
     await page.getByRole('button', { name: 'Mois suivant' }).click();
+    // Wait for the next month's days, not the previous month's still on screen.
+    await expect(page.getByRole('group', { name: /^Jours de / })).not.toHaveAttribute(
+      'aria-label',
+      current ?? '',
+    );
   }
   throw new Error('No day with free slots in the next three months');
 }

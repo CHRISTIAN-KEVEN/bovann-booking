@@ -1,7 +1,7 @@
 {
   "name": "bovann-booking",
   "private": true,
-  "description": "Bovann OCD Live \u2014 booking system for live-stream studio slots",
+  "description": "Bovann OCD Live — booking system for live-stream studio slots",
   "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=22"

@@ -14,6 +14,27 @@ const WEB = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
 const API = process.env.E2E_API_URL ?? 'http://localhost:3001';
 const chromeChannel = process.env.E2E_CHROME_CHANNEL; // e.g. "chrome" to use an installed Chrome
 
+/**
+ * Settings for the API when Playwright starts it. All test traffic reaches the API from one
+ * address (the website's proxy), so the per-connection limits are raised; per-phone limits stay,
+ * which is why the helpers use a new phone number each time. E2E_DATABASE_URL points the API at a
+ * separate database, to keep test bookings out of your dev data.
+ */
+const inherited = Object.fromEntries(
+  Object.entries(process.env).filter((e): e is [string, string] => e[1] !== undefined),
+);
+const apiEnv: Record<string, string> = {
+  ...inherited,
+  PAYMENT_PROVIDER: 'mock',
+  OTP_TRANSPORT: 'simulated',
+  OTP_SECRET: process.env.OTP_SECRET ?? 'e2e-only-secret-not-used-anywhere-else',
+  HOLD_RATE_LIMIT_PER_MIN: '1000',
+  LOOKUP_RATE_LIMIT_PER_MIN: '1000',
+  ADMIN_LOGIN_RATE_LIMIT_PER_MIN: '1000',
+  OTP_RATE_LIMIT_PER_HOUR: '10000',
+  ...(process.env.E2E_DATABASE_URL ? { DATABASE_URL: process.env.E2E_DATABASE_URL } : {}),
+};
+
 const browser = {
   ...devices['Desktop Chrome'],
   ...(chromeChannel ? { channel: chromeChannel } : {}),
@@ -45,10 +66,15 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: process.env.E2E_API_CMD ?? 'pnpm --filter @bovann/api dev',
+      // A build, not `dev`: the dev server restarts while it compiles and drops early requests.
+      command:
+        process.env.E2E_API_CMD ??
+        'pnpm --filter @bovann/api build && node --env-file-if-exists=apps/api/.env apps/api/dist/main.js',
       cwd: '..',
       url: `${API}/health/ready`,
-      reuseExistingServer: true,
+      env: apiEnv,
+      // Reusing a running API keeps ITS settings: start it with the values above (see CLAUDE.md).
+      reuseExistingServer: !process.env.CI,
       timeout: 180_000,
       stdout: 'ignore',
       stderr: 'pipe',
@@ -59,7 +85,7 @@ export default defineConfig({
         'NEXT_PUBLIC_PAYMENT_SIMULATION=true pnpm --filter @bovann/web dev',
       cwd: '..',
       url: WEB,
-      reuseExistingServer: true,
+      reuseExistingServer: !process.env.CI,
       timeout: 180_000,
       stdout: 'ignore',
       stderr: 'pipe',

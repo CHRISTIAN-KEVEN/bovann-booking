@@ -4,7 +4,9 @@ The architect keeps this file current; Keven approves the features and their tes
 
 **Status:** `todo` → `spec` (spec written, waiting for Keven) → `tests` (acceptance tests written, waiting for Keven) → `building` (approved: the coder may start) → `review` → `done`, or `blocked` (3 failed attempts or a question for Keven; the reason is in `docs/progress.md`).
 
-**Lock:** when Keven approves a feature's acceptance tests, the architect records their fingerprint here (`node scripts/check-acceptance-lock.mjs --hash F-XX`) and the commit in **Tests approved at**. From then on, CI fails if any listed test file changes or disappears, for as long as the row exists, also after the feature is done. Only Keven can approve a change to a test; the architect then records the new lock and the reason in `docs/progress.md`. A feature can't be `building`, `review` or `done` without a lock.
+**Lock:** when Keven approves a feature's acceptance tests, the architect records their fingerprint here (`node scripts/check-acceptance-lock.mjs --hash F-XX`) and the commit in **Tests approved at**. From then on CI fails if any listed test file changes or disappears, for as long as the row exists, also after the feature is done. On pull requests CI also compares with `main`: a lock `main` already has can't be removed, changed or emptied unless **Keven** adds the label `tests-change-approved` to the PR. CI also refuses acceptance tests that no row lists, an unknown status, and `building`, `review` or `done` without a lock.
+
+**Who writes what:** only the architect edits this file (never the coder). The architect lists the test files at step 2 and counts in **Attempts** each coder run that ended without passing.
 
 ## Current batch
 

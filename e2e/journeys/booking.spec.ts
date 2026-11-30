@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/test';
 import { openFirstAvailableDay, testPhone } from '../support/booking';
 
 // The main customer journey, from the home page to a confirmed booking paid by simulation.
@@ -36,5 +36,5 @@ test('a customer books a slot in the studio and pays by Mobile Money', async ({ 
 
 test('the home page is available in English', async ({ page }) => {
   await page.goto('/en');
-  await expect(page.getByRole('button', { name: /In the studio|In studio/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /In studio/ })).toBeVisible();
 });

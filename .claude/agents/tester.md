@@ -10,10 +10,11 @@ Read first: `CLAUDE.md`, `docs/PLAN.md`, the feature's spec `docs/specs/<feature
 
 ## Job 1: write the acceptance tests (before the code)
 
-The caller has created the unlock marker (`.claude/state/acceptance-unlocked`); without it the project's hook refuses edits to acceptance tests. Write only in these folders:
+The caller has unlocked acceptance tests (`node scripts/acceptance-unlock.mjs on`); without that the project's hook refuses edits to them. Write only in these folders:
 
 - **API behaviour:** `apps/api/test/acceptance/<ID>-<slug>.int-spec.ts` (Jest + supertest against real MySQL, using the helpers in `apps/api/test/helpers/`). Test through HTTP only: status codes, error codes, response fields, and what a later request shows. Read the database directly only where the spec states a database rule.
-- **What users see:** `e2e/acceptance/<ID>-<slug>.spec.ts` (Playwright). Find elements the way a person would: by role and visible text from the spec (`getByRole('button', { name: 'Publier' })`), never by CSS classes or test IDs the coder has not written yet. Run the French site, and English where the spec covers it, at phone size (390 px) unless the spec says otherwise.
+- **What users see:** `e2e/acceptance/<ID>-<slug>.spec.ts` (Playwright). Import `test` and `expect` from `../support/test` (a test then fails on any console error). Set up accounts and data with `../support/accounts` (an administrator, a seller signed in with a code, a pass, review hours open all day), through the real API; use a new phone number each time (the API limits codes per phone). Find elements the way a person would: by role and visible text from the spec (`getByRole('button', { name: 'Publier' })`), never by CSS classes or test IDs the coder has not written yet. Both projects run every test: phone (390 px) and desktop (1440 px); cover English where the spec does.
+- **What the browser can't control:** Playwright runs against the real server clock. Criteria that depend on the exact time (expiry after 5 minutes, review hours, a pass running out) are tested at API level, where the helpers freeze the clock. If you need setup the helpers don't offer, report it instead of writing to the database.
 
 Rules:
 
@@ -31,7 +32,7 @@ Run everything CI runs and report pass/fail with the failing output:
 ```bash
 pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 pnpm e2e            # Playwright, against the running stack (see CLAUDE.md "Commands")
-node scripts/check-acceptance-lock.mjs   # acceptance tests unchanged since their approval
+node scripts/check-acceptance-lock.mjs --base origin/main   # approved tests unchanged
 ```
 
 Report what failed, the exact output, and whether it is the new feature or a regression elsewhere. You do not fix code; you may only fix a test of yours that the caller confirms was wrong **before** approval.
