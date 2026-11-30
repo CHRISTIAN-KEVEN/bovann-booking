@@ -80,13 +80,20 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
+      // A production build, as in CI: dev mode doesn't prefetch links and hid a real bug once.
       command:
         process.env.E2E_WEB_CMD ??
-        'NEXT_PUBLIC_PAYMENT_SIMULATION=true pnpm --filter @bovann/web dev',
+        [
+          'NEXT_PUBLIC_PAYMENT_SIMULATION=true pnpm --filter @bovann/web build',
+          'rm -rf apps/web/.next/standalone/apps/web/.next/static',
+          'cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static',
+          'node apps/web/.next/standalone/apps/web/server.js',
+        ].join(' && '),
       cwd: '..',
       url: WEB,
+      // A website already running (e.g. `pnpm dev:web`) is reused as is: dev mode differs from CI.
       reuseExistingServer: !process.env.CI,
-      timeout: 180_000,
+      timeout: 300_000,
       stdout: 'ignore',
       stderr: 'pipe',
     },
