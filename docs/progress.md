@@ -597,6 +597,53 @@ It found what neither the tests nor CI could see, because it only happens on the
 
 - Keven: the server, the domain, and the GitHub secrets (steps in `docs/deployment.md`).
 
+## Agent team (in review)
+
+**Product owner, 2026-11-29:** restructure the work into an engineering team of agents, following the playbook "OCD Live — Autonomous Agent Team Playbook" (claude.ai Doc), adapted to this existing project. Decisions (2026-11-30): unattended runs in a cloud session; Playwright now; a mockup in the spec for every new screen; Keven alone reviews and merges.
+
+### Delivered
+
+- **Agents** (`.claude/agents/`): `tester` (acceptance tests from the approved spec before any code; full-suite checks), `coder` (one feature until its tests pass; never touches acceptance tests; stops after 3 failed attempts), `reviewer` (now also checks spec drift and that approved tests are untouched). The main session is the architect.
+- **Spec template** (`docs/specs/TEMPLATE.md`): user stories, machine-checkable acceptance criteria, the contract (API, data rules, screens with their exact texts, mockup), non-goals, edge cases.
+- **`docs/PLAN.md`:** one row per feature with its status, acceptance tests, approval commit and lock.
+- **Locked acceptance tests**, in two layers:
+  - a Claude Code hook (`.claude/hooks/protect-acceptance.mjs`, wired in `.claude/settings.json`) refuses edits to `apps/api/test/acceptance/` and `e2e/acceptance/`, also through shell commands, unless the architect has unlocked them for the tester;
+  - the real guard, in CI: `scripts/check-acceptance-lock.mjs` compares the approved tests with the fingerprint recorded in `PLAN.md` at checkpoint 1. A fingerprint of the files, not a commit, so it still holds after a squash merge and protects earlier features' tests too.
+- **Playwright** (`e2e/`): the booking journey from the home page to a confirmed booking paid by simulation, a seller with a pass posting a live that staff approve and that then shows on the wall, the English home page, the live wall and the seller sign-in, on phone (390 px) and desktop (1440 px). Every test fails on a console or page error. Fixtures create an administrator, a seller, a pass and open review hours through the real API. New CI job "End-to-end" against the production builds, with screenshots of every test kept 14 days (artifact `e2e-report`) for Keven's review at checkpoint 2.
+- **CLAUDE.md** "How we work" rewritten: roles, the 8 steps of a feature, the two checkpoints, the 3-attempt limit, small changes, unattended runs, metrics.
+
+### Tests
+
+- 15 new tests for the guards (`node --test scripts/*.test.mjs`, part of `pnpm test`): the lock passes on unchanged tests and fails on a changed or deleted test (also once the feature is done), on a feature built without approved tests, and on tests outside the acceptance folders; the hook refuses edits and shell commands that would change acceptance tests, allows them while unlocked, and exits 2 as Claude Code expects.
+- 23 tests for the guards in total after the review (lock: decorated and unknown statuses, unlisted files, CRLF, escaped pipes, duplicates, comparison with `main` with and without Keven's label; hook: normalised paths, redirections allowed, `cd … && rm`, the marker, the coder rules, symlinked runs).
+- Playwright: 10 runs (5 journeys × phone and desktop) passing locally and in CI; the paying journeys repeated 4 times: 24 / 24 (before the fix, failures from the 6th payment).
+- **The hook did not fire in this cloud session**, even after a restart that loaded `.claude/settings.json`: a test write to `e2e/acceptance/` went through (then deleted). Run by hand with the same input, the hook refuses with exit 2. Keven can check it locally with `/hooks`; the CI lock is the gate either way (it would also have refused that stray file).
+
+### Found on the way
+
+- The first desktop run failed: the test looked for a slot labelled "disponible", which also matches "In**disponible**", and tried to tick a slot already booked by the phone run. The test now matches "· disponible".
+- The date step's screen-reader labels are hard-coded in French ("Calendrier", "Jours de …") on the English site too. Logged under known issues.
+- **A real bug, found by CI and not by my local runs:** on the production site, Next.js link prefetches for pre-rendered pages (here the terms page, `/conditions`, from the booking form) answer 404 behind our language routing. Customers don't see it: clicking the link still works (checked on phone and desktop), but the page isn't preloaded and the browser logs an error. Local runs used Next.js dev mode, which doesn't prefetch, so Playwright now starts a production build of the website, as CI does. The end-to-end check tolerates only failed prefetch requests (by their header, one for one with the console messages) and names them in the test report; any other failed request still fails a test (checked with a missing image). Fix scheduled as a small change (known issues).
+- The new "no console errors" check flagged the seller sign-in page. Not a bug: the page asks whether a seller is signed in and the API answers 401, which the browser logs; the test now declares it.
+
+### Independent review (reviewer agent): "Ready after small fixes"
+
+It reproduced or checked each point; all were fixed:
+
+- **The suite tripped the site's own "Payer" limit** (5 a minute from one address, the website's proxy): with tests repeated, failures from the 6th payment. Playwright now starts the API with raised per-connection limits.
+- **The lock could be switched off without an error** by a status written `` `building` `` or `**Building**`, or a typo. Statuses are now read without decoration and unknown ones fail.
+- **The lock trusted `PLAN.md`, which nothing protected:** a coder could change a test and record a new lock, blank it or delete the row. CI now compares with `main` and needs Keven's `tests-change-approved` label; unlisted acceptance files fail; the coder may not touch `PLAN.md`, `.claude/` or the lock scripts.
+- **The hook blocked normal test runs** (`… 2>&1 | tail`) **and missed bypasses** (`cd e2e && rm acceptance/x`, `./` or `..` paths, creating the unlock marker). Fixed, with an official unlock command.
+- **Windows:** the hook's "run directly" check never matched a Windows path (so it allowed everything), and CRLF checkouts would change the lock. Both fixed.
+- **Two loop steps couldn't be carried out:** `done` set after the merge (a commit on `main`), and no one listing test files or counting attempts. CLAUDE.md now says who does what, and `done` is set in the PR.
+- **The browser check rule had been dropped:** restored, and enforced in every end-to-end test (console and page errors).
+- **No end-to-end setup for staff, sellers or time:** fixtures added for accounts, passes and review hours; time-dependent criteria stay at API level.
+- Nits: local runs filled the dev database (`E2E_DATABASE_URL`), month change waited for, exact English label, `package.json` em dash restored.
+
+### Metrics
+
+Recorded per batch from the first feature built with the team: pass-through rate, blocked rate, defects found after merge, Keven's time per feature.
+
 ## Then: Phase 4 — Payments
 
 Real provider adapter (Hub2 / FedaPay / PayDunya, depending on Bovann Group's choice), signed webhooks, reconciliation job, card redirect flow, for bookings and for sellers' passes. Needs: the provider's sandbox credentials.
@@ -606,7 +653,9 @@ Real provider adapter (Hub2 / FedaPay / PayDunya, depending on Bovann Group's ch
 - TypeScript table types are maintained by hand (see architecture.md §1). Consider generating them with `kysely-codegen` in CI if drift becomes a problem.
 - `ts-jest` 29 runs with Jest 30. Works today; move to ts-jest 30 when it is released.
 - Booking slot end times are derived from the space's current slot duration when displayed. The admin does not allow changing the slot duration (Phase 5); if it is ever needed, it must be refused while future bookings exist.
-- The end-to-end browser tests (customer flow and admin) were run manually (Puppeteer + Chrome). Automate them with Playwright in CI during Phase 7 (hardening).
+- End-to-end tests now run in CI with Playwright (customer booking, posting and approving a live, wall, seller sign-in). Still manual: most admin screens (bookings, packages, spaces, settings); add them as journeys when a feature touches them, with the fixtures in `e2e/support/accounts.ts`.
+- **Link prefetch 404 on the production site:** Next.js segment prefetches (`next-router-segment-prefetch`) for pre-rendered pages answer 404 under our language routing (`apps/web/src/proxy.ts` rewrites French addresses to `[lang]=fr`). Navigation works; only preloading is lost and a console error is logged. To investigate as a small change: how Next.js 16 builds segment prefetch requests with a proxy rewrite (`next-url` carries the internal `/fr/…` path), or switch prefetching off for these links. The end-to-end fixture tolerates exactly these requests until then (`e2e/support/test.ts`).
+- The date step's screen-reader labels ("Calendrier", "Jours de …") are hard-coded in French, also on the English site (`apps/web/src/app/[lang]/reserver/date/page.tsx`). Small fix, to schedule.
 - The customer site shows one space (`NEXT_PUBLIC_SPACE_SLUG`). The admin can create more spaces, but customers can only book a second space once the site offers a space choice (small change, to schedule when a second studio opens).
 - The seed dates prices from the moment it runs (`valid_from = now`). Fine in practice; tests backdate them because they freeze the clock earlier.
 - Admin sign-in limits per connection are kept in memory: fine for one API instance; move them to the database or Redis if the API ever runs on several machines.

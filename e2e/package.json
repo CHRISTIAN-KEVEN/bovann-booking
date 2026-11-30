@@ -1,0 +1,15 @@
+{
+  "name": "@bovann/e2e",
+  "private": true,
+  "description": "End-to-end tests (Playwright): journeys/ = regression of existing flows, acceptance/ = locked acceptance tests from approved specs",
+  "type": "module",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.20.5",
+    "typescript": "~5.9.3"
+  }
+}
