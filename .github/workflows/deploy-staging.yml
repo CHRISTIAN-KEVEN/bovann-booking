@@ -125,13 +125,15 @@ jobs:
           ssh_opts=(-i ~/.ssh/staging -o StrictHostKeyChecking=yes -o BatchMode=yes)
           dir=/opt/bovann/staging
           scp "${ssh_opts[@]}" infra/staging/compose.yml infra/staging/Caddyfile \
-            infra/staging/deploy.sh infra/staging/smoke-test.sh infra/staging/backup.sh "deploy@$HOST:$dir/"
+            infra/staging/deploy.sh infra/staging/smoke-test.sh infra/staging/backup.sh \
+            infra/staging/restore.sh "deploy@$HOST:$dir/"
           # shellcheck disable=SC2029 # $TAG (checked: 40 hex characters) and $dir expand here, on the runner.
-          # The registry token is read-only and valid only while this job runs; the server logs out afterwards.
+          # The registry token is read-only and valid only while this job runs; the server logs out
+          # afterwards, whether the deploy succeeded or not.
           printf '%s' "$REGISTRY_TOKEN" | ssh "${ssh_opts[@]}" "deploy@$HOST" \
-            "docker login ghcr.io -u '${{ github.actor }}' --password-stdin > /dev/null \
-             && cd $dir && chmod +x deploy.sh smoke-test.sh backup.sh \
-             && { ./deploy.sh '$TAG'; rc=\$?; docker logout ghcr.io > /dev/null; exit \$rc; }"
+            "docker login ghcr.io -u '${{ github.actor }}' --password-stdin > /dev/null || exit 1; \
+             cd $dir && chmod +x deploy.sh smoke-test.sh backup.sh restore.sh && ./deploy.sh '$TAG'; \
+             rc=\$?; docker logout ghcr.io > /dev/null; exit \$rc"
 
       - name: Check the site from outside
         env:

@@ -5,6 +5,8 @@
 #   backup.sh predeploy   one dump just before a deploy's migrations (deploy.sh), named
 #                         predeploy-*.sql.gz and kept apart (last 5), so frequent deploys never
 #                         push out the nightly dumps
+#   backup.sh prerestore  one dump just before restore.sh replaces the database (last 5), so a
+#                         restore of the wrong file can itself be undone
 # A dump counts only if mysqldump succeeded AND wrote its "Dump completed" trailer; otherwise
 # the partial file is deleted and the error is logged, so a bad dump never pushes out good ones.
 set -euo pipefail
@@ -35,6 +37,10 @@ case "${1:-}" in
     ;;
   predeploy)
     dump predeploy 5
+    exit
+    ;;
+  prerestore)
+    dump prerestore 5
     exit
     ;;
 esac

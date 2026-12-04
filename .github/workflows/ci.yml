@@ -182,7 +182,7 @@ jobs:
         run: |
           dir="$RUNNER_TEMP/staging"
           mkdir -p "$dir"
-          cp infra/staging/compose.yml infra/staging/Caddyfile infra/staging/deploy.sh infra/staging/smoke-test.sh infra/staging/backup.sh "$dir/"
+          cp infra/staging/compose.yml infra/staging/Caddyfile infra/staging/deploy.sh infra/staging/smoke-test.sh infra/staging/backup.sh infra/staging/restore.sh "$dir/"
           hash="$(docker run --rm caddy:2.10 caddy hash-password --plaintext "$STAGING_PASSWORD")"
           cat > "$dir/.env" <<ENV
           STAGING_DOMAIN=localhost
@@ -231,6 +231,35 @@ jobs:
           file="$(dc exec -T backup sh -c 'ls -1t /backups/predeploy-*.sql.gz | head -1')"
           dc exec -T backup sh -c "gzip -dc '$file' | grep -q 'BOV-'" # holds the smoke test's booking
           echo "pre-deploy backup ok: $file"
+          ./smoke-test.sh localhost
+
+      - name: A rollback deploys over a newer database (migrations skipped, not failed)
+        working-directory: ${{ env.STAGING_DIR }}
+        run: |
+          dc() { docker compose --env-file .env --env-file release.env "$@"; }
+          # Pretend a newer release had applied a migration this image doesn't know.
+          # shellcheck disable=SC2016 # expanded inside the mysql container
+          sql() { dc exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -ubovann bovann -Nse "$1"' _ "$1"; }
+          sql "INSERT INTO t_schema_migrations (name, timestamp) VALUES ('2099_01_01_001_from_the_future', '2099-01-01T00:00:00.000Z')"
+          SKIP_PULL=1 ./deploy.sh smoke | tee rollback-deploy.log
+          grep -q 'Database is ahead of this version (rollback): migrations skipped' rollback-deploy.log
+          ./smoke-test.sh localhost
+          sql "DELETE FROM t_schema_migrations WHERE name = '2099_01_01_001_from_the_future'"
+
+      - name: A backup can be restored over a changed database
+        working-directory: ${{ env.STAGING_DIR }}
+        run: |
+          dc() { docker compose --env-file .env --env-file release.env "$@"; }
+          # shellcheck disable=SC2016 # expanded inside the mysql container
+          sql() { dc exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -ubovann bovann -Nse "$1"' _ "$1"; }
+          file="$(dc exec -T backup sh -c 'ls -1t /backups/predeploy-*.sql.gz | head -1 | xargs basename')"
+          # Like a migration that failed halfway: an extra table the backup doesn't have.
+          sql "CREATE TABLE t_half_applied (id INT PRIMARY KEY)"
+          if ./restore.sh "$file"; then echo "restore ran without --yes" >&2; exit 1; fi
+          ./restore.sh "$file" --yes
+          [ "$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'bovann' AND table_name = 't_half_applied'")" = 0 ]
+          [ "$(sql "SELECT COUNT(*) FROM t_bookings WHERE reference LIKE 'BOV-%'")" -ge 1 ]
+          dc exec -T backup sh -c 'ls /backups/prerestore-*.sql.gz' # the database before the restore was saved
           ./smoke-test.sh localhost
 
       - name: Logs on failure

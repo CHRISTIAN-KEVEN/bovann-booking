@@ -31,6 +31,40 @@ const migrations: Record<string, Migration> = {
   '2026_11_11_011_live_passes': livePasses,
 };
 
+/** Names of the migrations this version of the code knows, in order. */
+export function knownMigrationNames(): string[] {
+  return Object.keys(migrations).sort();
+}
+
+export type DeployMigrationPlan =
+  | { action: 'migrate'; pending: string[] }
+  | { action: 'skip-database-ahead'; unknown: string[] }
+  | { action: 'refuse'; reason: string };
+
+/**
+ * What a deploy should do with migrations, given those already applied to the database.
+ * - Database behind or level with the code: apply what's pending (possibly nothing).
+ * - Database ahead (a rollback to an older version): skip. The older code can't undo newer
+ *   migrations, and Kysely would refuse to run ("previously executed migration … is missing");
+ *   migrations are written to keep working with the previous code (CLAUDE.md), so it can run.
+ * - Both (the database has migrations this code doesn't know, and this code has migrations the
+ *   database lacks): history diverged, refuse rather than guess.
+ */
+export function planDeployMigrations(applied: string[], known: string[]): DeployMigrationPlan {
+  const knownSet = new Set(known);
+  const appliedSet = new Set(applied);
+  const unknown = applied.filter((n) => !knownSet.has(n));
+  const pending = known.filter((n) => !appliedSet.has(n));
+  if (unknown.length && pending.length) {
+    return {
+      action: 'refuse',
+      reason: `the database has migrations this version doesn't know (${unknown.join(', ')}) and lacks some it has (${pending.join(', ')})`,
+    };
+  }
+  if (unknown.length) return { action: 'skip-database-ahead', unknown };
+  return { action: 'migrate', pending };
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the migrator works on any schema
 export function createMigrator(db: Kysely<any>): Migrator {
   return new Migrator({

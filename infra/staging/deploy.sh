@@ -6,6 +6,8 @@
 # the migrations, seed on the very first deploy only, start everything, then wait until the site
 # answers through HTTPS. Stops at the first error; the previous version keeps serving until
 # `up -d` replaces it, so a failed pull, backup or migration leaves the site as it was.
+# Rollback to an older tag: its code doesn't know the newer migrations, so they are skipped (the
+# database stays as it is; migrations are written to work with the previous code).
 set -euo pipefail
 
 TAG="${1:?usage: deploy.sh <image tag>}"
@@ -27,13 +29,15 @@ echo "==> Deploying ${TAG} (previous: ${PREVIOUS:-none})"
 echo "==> Starting the database"
 dc up -d --wait mysql mailpit
 
+# MYSQL_PWD (not -p): the password stays out of the process list.
 # shellcheck disable=SC2016 # $MYSQL_PASSWORD is expanded inside the mysql container
-sql() { dc exec -T mysql sh -c 'mysql -ubovann -p"$MYSQL_PASSWORD" bovann -Nse "$1" 2>/dev/null' _ "$1"; }
+sql() { dc exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -ubovann bovann -Nse "$1"' _ "$1"; }
 
 # A backup right before the migrations: MySQL can't undo table changes, so a migration that fails
 # halfway leaves the database between two versions. Skipped only when there is nothing to save
 # (first deploy: no migration table yet). A failed backup stops the deploy.
-HAS_DATA="$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'bovann' AND table_name = 't_schema_migrations'")"
+HAS_DATA="$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'bovann' AND table_name = 't_schema_migrations'")" \
+  || { echo "Cannot query MySQL (see the error above): nothing was changed." >&2; exit 1; }
 if [ "${HAS_DATA}" = "1" ]; then
   echo "==> Pre-deploy backup"
   dc up -d --wait backup
@@ -41,7 +45,8 @@ if [ "${HAS_DATA}" = "1" ]; then
 fi
 
 echo "==> Migrations"
-if ! dc run --rm --no-deps api node dist/database/cli.js latest; then
+# "deploy" = apply pending migrations; skip if the database is ahead (rollback); refuse a diverged history.
+if ! dc run --rm --no-deps api node dist/database/cli.js deploy; then
   echo "Migrations FAILED for ${TAG}. Nothing else was changed: ${PREVIOUS:-the previous version} keeps serving." >&2
   echo "The database may be partly migrated (MySQL can't undo table changes). Before deploying again, read" >&2
   echo "the error above and, if needed, restore the pre-deploy backup (docs/deployment.md, \"Restore a backup\")." >&2
