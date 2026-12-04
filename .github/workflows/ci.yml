@@ -183,11 +183,11 @@ jobs:
           dir="$RUNNER_TEMP/staging"
           mkdir -p "$dir"
           cp infra/staging/compose.yml infra/staging/Caddyfile infra/staging/deploy.sh infra/staging/smoke-test.sh infra/staging/backup.sh "$dir/"
-          hash="$(docker run --rm caddy:2.11.4 caddy hash-password --plaintext "$STAGING_PASSWORD")"
+          hash="$(docker run --rm caddy:2.10 caddy hash-password --plaintext "$STAGING_PASSWORD")"
           cat > "$dir/.env" <<ENV
-          STAGING_DOMAIN=127.0.0.1
+          STAGING_DOMAIN=localhost
           IMAGE_REPO=local
-          STAGING_TLS=local
+          CADDY_TLS=local_certs
           MYSQL_ROOT_PASSWORD='$(openssl rand -hex 16)'
           MYSQL_PASSWORD='$(openssl rand -hex 16)'
           OTP_SECRET='$(openssl rand -hex 32)'
@@ -203,9 +203,7 @@ jobs:
 
       - name: Smoke test, with a booking paid by simulation
         working-directory: ${{ env.STAGING_DIR }}
-        # An IP address, as on the Contabo server: the request reaches Caddy through Docker's port
-        # mapping without a server name, the case `default_sni` exists for.
-        run: ./smoke-test.sh 127.0.0.1 --book
+        run: ./smoke-test.sh localhost --book
 
       - name: A backup can be made and holds a complete dump
         working-directory: ${{ env.STAGING_DIR }}
@@ -225,7 +223,7 @@ jobs:
           if grep -q 'First deploy: seeding' second-deploy.log; then
             echo "The seed ran again on a database that already had data" >&2; exit 1
           fi
-          ./smoke-test.sh 127.0.0.1
+          ./smoke-test.sh localhost
 
       - name: Logs on failure
         if: failure()

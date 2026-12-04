@@ -73,7 +73,7 @@ services:
       api: { condition: service_healthy }
 
   caddy:
-    image: caddy:2.11.4
+    image: caddy:2.10
     restart: unless-stopped
     logging: *logging
     depends_on: [web, api, mailpit]
@@ -85,7 +85,7 @@ services:
       STAGING_DOMAIN: ${STAGING_DOMAIN}
       STAGING_AUTH_USER: ${STAGING_AUTH_USER:?set in .env}
       STAGING_AUTH_HASH: ${STAGING_AUTH_HASH:?set in .env}
-      STAGING_TLS: ${STAGING_TLS:-letsencrypt}
+      CADDY_TLS: ${CADDY_TLS:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

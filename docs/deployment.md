@@ -27,23 +27,26 @@ merge to main ─▶ CI (tests + staging stack smoke test) ─▶ "Deploy stagin
 
 ## One-time setup (about 30 minutes)
 
-You need: a VPS, admin rights on the GitHub repository, and optionally a domain or subdomain you control. **Without a domain, staging runs on the server's IP address** (`https://203.0.113.10`), with a real HTTPS certificate: Let's Encrypt issues certificates for IP addresses under its short-lived profile (6 days), and Caddy renews them by itself. To move to a domain later, see "Not done yet" below (the setup script keeps an existing `.env`, so re-running it doesn't change the address).
+You need: a VPS, a domain or subdomain pointing to it (a free [DuckDNS](https://www.duckdns.org) name such as `ocdlive-staging.duckdns.org` works), and admin rights on the GitHub repository.
 
 1. **Create the server.** Ubuntu 24.04, 2 vCPU and 4 GB RAM are enough (Hetzner CX22-type, DigitalOcean or Contabo). Add your own SSH key when creating it.
    - **On Contabo:** choose the Ubuntu 24.04 image (or "Reinstall" it from the panel) and paste your SSH public key in the order or reinstall form. Without a key, Contabo emails a root password: then run `ssh-copy-id root@<server-ip>` from your laptop before step 4, and change that password (`passwd`), because `setup-server.sh` turns off password login only when root has a key.
-   - **Use the IPv4 address** for the site, not the IPv6 one (an IPv6 address would need brackets in every URL).
+   - Contabo servers also get an IPv6 address: point the domain to the **IPv4** address (an `A` record).
    - Contabo has no firewall in front of the server by default: `setup-server.sh` turns on the server's own (SSH, HTTP, HTTPS only).
-2. **Only with a domain: point it to the server.** Create an `A` record, for example `staging.your-domain.com` → the server's IP. On Cloudflare, leave the cloud **grey (DNS only)**, so the server can get its HTTPS certificate. Skip this step to run on the IP address.
+2. **Point the domain to the server** (its IPv4 address).
+   - **DuckDNS (free):** sign in at duckdns.org, add a subdomain (for example `ocdlive-staging`), type the server's IPv4 address in its "current ip" field and click "update ip". Leave its IPv6 field empty (Let's Encrypt would try IPv6 first). The address is then `ocdlive-staging.duckdns.org`. The server's IP is fixed, so this is done once; no update script is needed. DuckDNS is on the Public Suffix List, so Let's Encrypt treats each DuckDNS subdomain as its own domain.
+   - **Your own domain:** create an `A` record, for example `staging.your-domain.com` → the server's IPv4. On Cloudflare, leave the cloud **grey (DNS only)**, so the server can get its HTTPS certificate.
+   - Check before step 4: `ping <your-domain>` from your laptop must show the server's IP.
 3. **Create the deploy key** on your laptop (it lets GitHub, and only GitHub, deploy):
    ```bash
    ssh-keygen -t ed25519 -f ~/.ssh/bovann_staging_deploy -C github-deploy -N ""
    ```
-4. **Prepare the server** (as root; the first argument is the server's IP address, or the domain):
+4. **Prepare the server** (as root, replace the domain):
 
    ```bash
    ssh root@<server-ip>
    curl -fsSL https://raw.githubusercontent.com/CHRISTIAN-KEVEN/bovann-booking/main/infra/staging/setup-server.sh -o setup-server.sh
-   bash setup-server.sh <server-ip-or-domain> "<content of ~/.ssh/bovann_staging_deploy.pub>"
+   bash setup-server.sh <your-domain> "<content of ~/.ssh/bovann_staging_deploy.pub>"
    ```
 
    It prints the **site password once**: save it in your password manager. It also turns off SSH password login when root already has an SSH key.
@@ -57,7 +60,7 @@ You need: a VPS, admin rights on the GitHub repository, and optionally a domain 
    gh secret set STAGING_SSH_KEY --env staging < ~/.ssh/bovann_staging_deploy
    ssh-keyscan -t ed25519 <server-ip> | gh secret set STAGING_KNOWN_HOSTS --env staging
    gh secret set STAGING_PASSWORD --env staging        # paste the site password
-   gh variable set STAGING_DOMAIN --env staging --body "<server-ip-or-domain>"
+   gh variable set STAGING_DOMAIN --env staging --body "<your-domain>"
    ```
    Optional: `STAGING_STUDIO_CONTACT_PHONE` (variable) for the conditions page.
 6. **First deploy:** GitHub → Actions → **Deploy staging** → Run workflow. About 10 minutes the first time.
@@ -85,6 +88,5 @@ You need: a VPS, admin rights on the GitHub repository, and optionally a domain 
 
 - **Off-site backups:** dumps stay on the server for now; copy them to object storage (e.g. Backblaze B2 or S3) before real data matters.
 - **Uptime alerts:** point a free monitor (UptimeRobot, Better Stack) at `https://<domain>/healthz`.
-- **On an IP address, browsers ignore HSTS** (the "always use HTTPS" header); it takes effect once a domain is used. The site still answers only over HTTPS for anything but the certificate check.
-- **Moving from the IP address to a domain:** point the domain's `A` record to the server, change `STAGING_DOMAIN` in `/opt/bovann/staging/.env` and in the GitHub variable, then re-run the deploy workflow. Caddy gets the new certificate by itself.
+- **Changing the address later** (for example to the production domain, or if DuckDNS is ever unreliable): point the new name to the server, change `STAGING_DOMAIN` in `/opt/bovann/staging/.env` and in the GitHub variable, then re-run the deploy workflow; Caddy gets the new certificate by itself. Re-running `setup-server.sh` doesn't change it (it keeps an existing `.env`).
 - **Production** reuses this setup with `DEPLOY_ENV=production`: no simulated payments or codes (the API refuses to start with them), a real payment provider, real emails, no site password, its own server or at least its own database.

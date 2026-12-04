@@ -122,16 +122,6 @@ describe('loadEnv', () => {
       expect(() => loadEnv({ ...withoutSecret, OTP_TRANSPORT: 'disabled' })).not.toThrow();
     });
 
-    it('runs on an IP address (staging before a domain is bought)', () => {
-      const env = loadEnv({
-        ...staging,
-        PUBLIC_WEB_URL: 'https://203.0.113.10',
-        CORS_ORIGINS: 'https://203.0.113.10',
-      });
-      expect(env.PUBLIC_WEB_URL).toBe('https://203.0.113.10');
-      expect(env.CORS_ORIGINS).toEqual(['https://203.0.113.10']);
-    });
-
     it('refuses an unknown deployment name', () => {
       expect(() => loadEnv({ ...staging, DEPLOY_ENV: 'demo' })).toThrow(/DEPLOY_ENV/);
     });

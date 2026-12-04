@@ -644,15 +644,13 @@ It reproduced or checked each point; all were fixed:
 
 Recorded per batch from the first feature built with the team: pass-through rate, blocked rate, defects found after merge, Keven's time per feature.
 
-## Staging on the server's IP address (in review)
+## Staging address: a DuckDNS domain; Contabo notes (in review)
 
-**Product owner, 2026-12-04:** staging goes on a Contabo server, shared with the client by its IP address; a domain will be bought for production.
+**Product owner, 2026-12-04:** staging goes on a Contabo server. First decision: share it by its IP address. Changed the same day: a free DuckDNS subdomain until the production domain is bought.
 
-- **HTTPS on an IP address:** Let's Encrypt has issued certificates for IP addresses since January 2026, only with its short-lived profile (6 days). Caddy moves from 2.10 to 2.11.4 (IP certificates with that profile) and always asks for the short-lived profile; Caddy renews by itself. HTTPS stays required: sign-in cookies are Secure and the site password must not travel in clear.
-- **CI** selects Caddy's local certificate authority with `STAGING_TLS=local` (replaces `CADDY_TLS`).
-- **Runbook and setup script** accept an IP address or a domain; the DNS step is skipped without a domain; how to move to a domain later.
-- **Found by the independent review (blocker), reproduced and fixed:** a browser opening `https://<ip>` names no site in the TLS handshake, and inside Docker the connection reaches Caddy on the container's address, so Caddy found no certificate and refused the connection: the first real deploy would have failed its own health check. `default_sni` fixes it (before: handshake refused; after: 200). CI didn't see it because its stack ran on the name `localhost`; it now runs on `127.0.0.1` through Docker's port mapping, the server's situation. The review also corrected the runbook (moving to a domain, Contabo SSH key and root password, IPv4) and noted that browsers ignore HSTS on an IP.
-- **Checked:** the Caddyfile with Caddy 2.11.4 for an IP and a domain, in both modes (Let's Encrypt short-lived, local); run locally against stand-in services on an IP: certificate issued for the IP, `/healthz` open, pages and API behind the password. A new API test accepts an IP as the public address. The real Let's Encrypt certificate can only be checked on the server at the first deploy; the fallback is a `<ip>.sslip.io` name, without code changes.
+- **Runbook** (`docs/deployment.md`): DuckDNS steps (subdomain, IPv4, check with `ping`), Contabo notes (Ubuntu 24.04 image, SSH key at order or `ssh-copy-id`, change the emailed root password, point to the IPv4 address, no provider firewall), how to change the address later.
+- **No code change:** with a domain, the existing setup (Caddy, standard Let's Encrypt certificates) applies as built and tested in CI.
+- **Dropped, for the record:** serving on the bare IP. It worked, with Caddy 2.11.4 and Let's Encrypt's short-lived IP certificates, but the independent review found a blocker (browsers send no server name to an IP and Docker changes the local address, so Caddy refused the connection; fixed with `default_sni` and a CI run on `127.0.0.1`). With a domain none of this is needed, so it was removed rather than kept as unused complexity.
 
 ## Then: Phase 4 — Payments
 
