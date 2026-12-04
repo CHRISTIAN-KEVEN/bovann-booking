@@ -27,20 +27,20 @@ merge to main ─▶ CI (tests + staging stack smoke test) ─▶ "Deploy stagin
 
 ## One-time setup (about 30 minutes)
 
-You need: a VPS, a domain or subdomain you control, and admin rights on the GitHub repository.
+You need: a VPS, admin rights on the GitHub repository, and optionally a domain or subdomain you control. **Without a domain, staging runs on the server's IP address** (`https://203.0.113.10`), with a real HTTPS certificate: Let's Encrypt issues certificates for IP addresses under its short-lived profile (6 days), and Caddy renews them by itself. When a domain is bought, set it in steps 4 and 5 and redeploy.
 
 1. **Create the server.** Ubuntu 24.04, 2 vCPU and 4 GB RAM are enough (Hetzner CX22-type, DigitalOcean or Contabo). Add your own SSH key when creating it.
-2. **Point the domain to it.** Create an `A` record, for example `staging.your-domain.com` → the server's IP. On Cloudflare, leave the cloud **grey (DNS only)**, so the server can get its HTTPS certificate.
+2. **Only with a domain: point it to the server.** Create an `A` record, for example `staging.your-domain.com` → the server's IP. On Cloudflare, leave the cloud **grey (DNS only)**, so the server can get its HTTPS certificate. Skip this step to run on the IP address.
 3. **Create the deploy key** on your laptop (it lets GitHub, and only GitHub, deploy):
    ```bash
    ssh-keygen -t ed25519 -f ~/.ssh/bovann_staging_deploy -C github-deploy -N ""
    ```
-4. **Prepare the server** (as root, replace the domain):
+4. **Prepare the server** (as root; the first argument is the server's IP address, or the domain):
 
    ```bash
    ssh root@<server-ip>
    curl -fsSL https://raw.githubusercontent.com/CHRISTIAN-KEVEN/bovann-booking/main/infra/staging/setup-server.sh -o setup-server.sh
-   bash setup-server.sh staging.your-domain.com "<content of ~/.ssh/bovann_staging_deploy.pub>"
+   bash setup-server.sh <server-ip-or-domain> "<content of ~/.ssh/bovann_staging_deploy.pub>"
    ```
 
    It prints the **site password once**: save it in your password manager. It also turns off SSH password login when root already has an SSH key.
@@ -54,7 +54,7 @@ You need: a VPS, a domain or subdomain you control, and admin rights on the GitH
    gh secret set STAGING_SSH_KEY --env staging < ~/.ssh/bovann_staging_deploy
    ssh-keyscan -t ed25519 <server-ip> | gh secret set STAGING_KNOWN_HOSTS --env staging
    gh secret set STAGING_PASSWORD --env staging        # paste the site password
-   gh variable set STAGING_DOMAIN --env staging --body "staging.your-domain.com"
+   gh variable set STAGING_DOMAIN --env staging --body "<server-ip-or-domain>"
    ```
    Optional: `STAGING_STUDIO_CONTACT_PHONE` (variable) for the conditions page.
 6. **First deploy:** GitHub → Actions → **Deploy staging** → Run workflow. About 10 minutes the first time.
@@ -82,4 +82,5 @@ You need: a VPS, a domain or subdomain you control, and admin rights on the GitH
 
 - **Off-site backups:** dumps stay on the server for now; copy them to object storage (e.g. Backblaze B2 or S3) before real data matters.
 - **Uptime alerts:** point a free monitor (UptimeRobot, Better Stack) at `https://<domain>/healthz`.
+- **Moving from the IP address to a domain:** point the domain's `A` record to the server, change `STAGING_DOMAIN` in `/opt/bovann/staging/.env` and in the GitHub variable, then re-run the deploy workflow. Caddy gets the new certificate by itself.
 - **Production** reuses this setup with `DEPLOY_ENV=production`: no simulated payments or codes (the API refuses to start with them), a real payment provider, real emails, no site password, its own server or at least its own database.

@@ -2,18 +2,20 @@
 # One-time preparation of a fresh Ubuntu 24.04 server for staging. Run as root:
 #
 #   curl -fsSL https://raw.githubusercontent.com/CHRISTIAN-KEVEN/bovann-booking/main/infra/staging/setup-server.sh -o setup-server.sh
-#   bash setup-server.sh staging.example.com "ssh-ed25519 AAAA... github-deploy"
+#   bash setup-server.sh 203.0.113.10 "ssh-ed25519 AAAA... github-deploy"          (by IP address)
+#   bash setup-server.sh staging.example.com "ssh-ed25519 AAAA... github-deploy"   (by domain)
 #
-# Arguments: the staging domain (its DNS A record must already point to this server) and the
-# PUBLIC half of the deploy key that GitHub Actions will use (see docs/deployment.md).
+# Arguments: the staging address, either the server's public IP address or a domain whose DNS
+# A record already points to this server, and the PUBLIC half of the deploy key that GitHub
+# Actions will use (see docs/deployment.md).
 #
 # It installs Docker, opens only SSH/HTTP/HTTPS, turns on automatic security updates, creates the
 # `deploy` user, and writes /opt/bovann/staging/.env with fresh random secrets. Safe to re-run:
 # an existing .env is kept.
 set -euo pipefail
 
-DOMAIN="${1:?usage: setup-server.sh <staging domain> \"<deploy public key>\"}"
-DEPLOY_KEY="${2:?usage: setup-server.sh <staging domain> \"<deploy public key>\"}"
+DOMAIN="${1:?usage: setup-server.sh <IP address or domain> \"<deploy public key>\"}"
+DEPLOY_KEY="${2:?usage: setup-server.sh <IP address or domain> \"<deploy public key>\"}"
 APP_DIR=/opt/bovann/staging
 IMAGE_REPO=ghcr.io/christian-keven
 
@@ -73,7 +75,7 @@ if [ -f "${APP_DIR}/.env" ]; then
 else
   echo "==> Secrets"
   SITE_PASSWORD="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-16)"
-  SITE_HASH="$(docker run --rm caddy:2.10 caddy hash-password --plaintext "${SITE_PASSWORD}")"
+  SITE_HASH="$(docker run --rm caddy:2.11.4 caddy hash-password --plaintext "${SITE_PASSWORD}")"
   umask 077
   cat > "${APP_DIR}/.env" <<EOF
 # Staging secrets. Never commit or share this file. Single quotes keep the \$ in the hash literal.

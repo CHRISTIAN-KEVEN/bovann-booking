@@ -183,11 +183,11 @@ jobs:
           dir="$RUNNER_TEMP/staging"
           mkdir -p "$dir"
           cp infra/staging/compose.yml infra/staging/Caddyfile infra/staging/deploy.sh infra/staging/smoke-test.sh infra/staging/backup.sh "$dir/"
-          hash="$(docker run --rm caddy:2.10 caddy hash-password --plaintext "$STAGING_PASSWORD")"
+          hash="$(docker run --rm caddy:2.11.4 caddy hash-password --plaintext "$STAGING_PASSWORD")"
           cat > "$dir/.env" <<ENV
           STAGING_DOMAIN=localhost
           IMAGE_REPO=local
-          CADDY_TLS=local_certs
+          STAGING_TLS=local
           MYSQL_ROOT_PASSWORD='$(openssl rand -hex 16)'
           MYSQL_PASSWORD='$(openssl rand -hex 16)'
           OTP_SECRET='$(openssl rand -hex 32)'

@@ -644,6 +644,15 @@ It reproduced or checked each point; all were fixed:
 
 Recorded per batch from the first feature built with the team: pass-through rate, blocked rate, defects found after merge, Keven's time per feature.
 
+## Staging on the server's IP address (in review)
+
+**Product owner, 2026-12-04:** staging goes on a Contabo server, shared with the client by its IP address; a domain will be bought for production.
+
+- **HTTPS on an IP address:** Let's Encrypt has issued certificates for IP addresses since January 2026, only with its short-lived profile (6 days). Caddy moves from 2.10 to 2.11.4 (IP certificates with that profile) and always asks for the short-lived profile; Caddy renews by itself. HTTPS stays required: sign-in cookies are Secure and the site password must not travel in clear.
+- **CI** selects Caddy's local certificate authority with `STAGING_TLS=local` (replaces `CADDY_TLS`).
+- **Runbook and setup script** accept an IP address or a domain; the DNS step is skipped without a domain; how to move to a domain later.
+- **Checked:** the Caddyfile with Caddy 2.11.4 for an IP and a domain, in both modes (Let's Encrypt short-lived, local); run locally against stand-in services on an IP: certificate issued for the IP, `/healthz` open, pages and API behind the password. A new API test accepts an IP as the public address. The real Let's Encrypt certificate can only be checked on the server at the first deploy; the fallback is a `<ip>.sslip.io` name, without code changes.
+
 ## Then: Phase 4 — Payments
 
 Real provider adapter (Hub2 / FedaPay / PayDunya, depending on Bovann Group's choice), signed webhooks, reconciliation job, card redirect flow, for bookings and for sellers' passes. Needs: the provider's sandbox credentials.

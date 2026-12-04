@@ -27,7 +27,7 @@ The product owner is Keven. He wants to understand decisions, not copy code.
 
 ## Current status (keep this section short; update it in every PR)
 
-_As of 2026-11-30, branch `chore/agent-team` (PR #25)._
+_As of 2026-12-04, branch `chore/staging-on-ip`._
 
 - **Built:**
   - Customer booking flow: mode, calendar, slots and packages, details, simulated payment, confirmation, receipt, "Retrouver ma réservation".
@@ -38,7 +38,7 @@ _As of 2026-11-30, branch `chore/agent-team` (PR #25)._
   - Live directory: the "En direct" wall, seller sign-in by code (simulated sender), posting and staff review with review hours, and **passes: a monthly or annual pass is required to post** (single-live payment switched off).
 - **Next:**
   1. Keven's next feature: the first one through the full agent loop, supervised.
-  2. Staging: built and tested in CI (`docs/deployment.md`); goes live once Keven creates the server and adds the GitHub secrets (setup steps in that doc).
+  2. Staging on Keven's Contabo server, by IP address until a domain is bought: Keven prepares the server and the GitHub secrets (`docs/deployment.md`), then the architect runs and checks the first deploy.
   3. Categories: the booking form uses the shared category list with "Autre"; admin list of typed categories.
   4. Later, offered and not yet requested: block a seller, automatic blocking.
 - **Blocked on Bovann:** the real payment provider (Phase 4) and the WhatsApp/SMS provider.

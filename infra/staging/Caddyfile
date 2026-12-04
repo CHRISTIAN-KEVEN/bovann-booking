@@ -1,11 +1,25 @@
-# Staging front door: automatic HTTPS (Let's Encrypt), one password for the whole site,
-# kept out of search engines. The API and the Mailpit inbox share the site's address.
-{
-	# Empty on the server (real certificates). The CI smoke test sets CADDY_TLS=local_certs.
-	{$CADDY_TLS:}
+# Staging front door: automatic HTTPS, one password for the whole site, kept out of search
+# engines. The API and the Mailpit inbox share the site's address.
+#
+# STAGING_DOMAIN may be a domain name or the server's IP address. Certificates come from Let's
+# Encrypt with its short-lived profile (6 days, renewed automatically by Caddy): the only profile
+# under which Let's Encrypt issues certificates for IP addresses, and fine for domain names too.
+# STAGING_TLS=local (CI smoke test only) uses Caddy's local certificate authority instead.
+
+(tls-letsencrypt) {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+}
+
+(tls-local) {
+	tls internal
 }
 
 {$STAGING_DOMAIN} {
+	import tls-{$STAGING_TLS:letsencrypt}
 	encode zstd gzip
 
 	header {
