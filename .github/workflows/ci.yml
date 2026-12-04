@@ -260,6 +260,13 @@ jobs:
           [ "$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'bovann' AND table_name = 't_half_applied'")" = 0 ]
           [ "$(sql "SELECT COUNT(*) FROM t_bookings WHERE reference LIKE 'BOV-%'")" -ge 1 ]
           dc exec -T backup sh -c 'ls /backups/prerestore-*.sql.gz' # the database before the restore was saved
+          # The API and the website stay stopped until a deploy starts the matching version.
+          if dc ps --status running --services | grep -qxE 'api|web'; then
+            echo "restore.sh left the API or the website running" >&2; exit 1
+          fi
+          # This dump was taken during the rollback step: drop its fake future migration again.
+          sql "DELETE FROM t_schema_migrations WHERE name = '2099_01_01_001_from_the_future'"
+          SKIP_PULL=1 ./deploy.sh smoke
           ./smoke-test.sh localhost
 
       - name: Logs on failure

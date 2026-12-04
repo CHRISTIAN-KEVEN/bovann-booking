@@ -4,9 +4,10 @@
 #
 # Steps: dump the current database first (prerestore-*, so this can be undone), stop the API and
 # the website, drop and recreate the database (so tables a half-applied migration created don't
-# survive), import the backup, start the API and the website again. Run it before rolling back
-# the code when a migration went wrong (docs/deployment.md, "Restore a backup").
-set -euo pipefail
+# survive), import the backup. The API and the website stay STOPPED: the backup may be older than
+# the code, so start them with a deploy of the version that matches it (docs/deployment.md,
+# "Restore a backup"): the previous tag after a bad migration, the current tag otherwise.
+set -Eeuo pipefail # -E: the failure message below also fires inside dc()
 cd "$(dirname "$0")"
 [ -f .env ] && [ -f release.env ] || { echo "Missing .env or release.env (nothing deployed here yet)" >&2; exit 1; }
 
@@ -29,7 +30,7 @@ dc exec -T backup gzip -t "/backups/${FILE}" || { echo "${FILE} is damaged: not 
 echo "==> Saving the current database first"
 dc exec -T backup /bin/bash /backup.sh prerestore
 
-trap 'echo "Restore FAILED: the API and the website may be stopped. The database as it was before is the newest prerestore-* backup (./restore.sh --list)." >&2' ERR
+trap 'echo "Restore FAILED: the API and the website may be stopped (start them with a deploy). The database as it was before is the newest prerestore-* backup (./restore.sh --list)." >&2' ERR
 
 echo "==> Stopping the API and the website"
 dc stop api web
@@ -45,6 +46,8 @@ dc exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "
 dc exec -T backup gzip -dc "/backups/${FILE}" \
   | dc exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -ubovann bovann'
 
-echo "==> Starting the API and the website"
-dc up -d --wait api web
-echo "==> Restored ${FILE}. If the code must go back too: ./deploy.sh <previous tag>"
+trap - ERR
+echo "==> Restored ${FILE}. The API and the website are stopped (the site shows an error until the next step)."
+echo "    Start them by deploying the matching version: GitHub → Actions → Deploy staging → Run workflow,"
+echo "    with the previous SHA after a bad migration, or the current one ($(sed -n 's/^IMAGE_TAG=//p' release.env))."
+echo "    On the server: SKIP_PULL=1 ./deploy.sh <tag> works for the current and previous tags (their images are kept)."
