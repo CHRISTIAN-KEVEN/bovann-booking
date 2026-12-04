@@ -27,9 +27,12 @@ merge to main ─▶ CI (tests + staging stack smoke test) ─▶ "Deploy stagin
 
 ## One-time setup (about 30 minutes)
 
-You need: a VPS, admin rights on the GitHub repository, and optionally a domain or subdomain you control. **Without a domain, staging runs on the server's IP address** (`https://203.0.113.10`), with a real HTTPS certificate: Let's Encrypt issues certificates for IP addresses under its short-lived profile (6 days), and Caddy renews them by itself. When a domain is bought, set it in steps 4 and 5 and redeploy.
+You need: a VPS, admin rights on the GitHub repository, and optionally a domain or subdomain you control. **Without a domain, staging runs on the server's IP address** (`https://203.0.113.10`), with a real HTTPS certificate: Let's Encrypt issues certificates for IP addresses under its short-lived profile (6 days), and Caddy renews them by itself. To move to a domain later, see "Not done yet" below (the setup script keeps an existing `.env`, so re-running it doesn't change the address).
 
 1. **Create the server.** Ubuntu 24.04, 2 vCPU and 4 GB RAM are enough (Hetzner CX22-type, DigitalOcean or Contabo). Add your own SSH key when creating it.
+   - **On Contabo:** choose the Ubuntu 24.04 image (or "Reinstall" it from the panel) and paste your SSH public key in the order or reinstall form. Without a key, Contabo emails a root password: then run `ssh-copy-id root@<server-ip>` from your laptop before step 4, and change that password (`passwd`), because `setup-server.sh` turns off password login only when root has a key.
+   - **Use the IPv4 address** for the site, not the IPv6 one (an IPv6 address would need brackets in every URL).
+   - Contabo has no firewall in front of the server by default: `setup-server.sh` turns on the server's own (SSH, HTTP, HTTPS only).
 2. **Only with a domain: point it to the server.** Create an `A` record, for example `staging.your-domain.com` → the server's IP. On Cloudflare, leave the cloud **grey (DNS only)**, so the server can get its HTTPS certificate. Skip this step to run on the IP address.
 3. **Create the deploy key** on your laptop (it lets GitHub, and only GitHub, deploy):
    ```bash
@@ -82,5 +85,6 @@ You need: a VPS, admin rights on the GitHub repository, and optionally a domain 
 
 - **Off-site backups:** dumps stay on the server for now; copy them to object storage (e.g. Backblaze B2 or S3) before real data matters.
 - **Uptime alerts:** point a free monitor (UptimeRobot, Better Stack) at `https://<domain>/healthz`.
+- **On an IP address, browsers ignore HSTS** (the "always use HTTPS" header); it takes effect once a domain is used. The site still answers only over HTTPS for anything but the certificate check.
 - **Moving from the IP address to a domain:** point the domain's `A` record to the server, change `STAGING_DOMAIN` in `/opt/bovann/staging/.env` and in the GitHub variable, then re-run the deploy workflow. Caddy gets the new certificate by itself.
 - **Production** reuses this setup with `DEPLOY_ENV=production`: no simulated payments or codes (the API refuses to start with them), a real payment provider, real emails, no site password, its own server or at least its own database.
