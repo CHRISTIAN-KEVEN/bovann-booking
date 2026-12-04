@@ -2,9 +2,10 @@
 # Deploys one image tag on the staging server. Run by GitHub Actions after each merge to main,
 # or by hand to roll back:  ./deploy.sh <tag>   (tags = git commit SHAs, see docs/deployment.md)
 #
-# Steps: pull the images, start MySQL, run the migrations, seed on the very first deploy only,
-# start everything, then wait until the site answers through HTTPS. Stops at the first error;
-# the previous containers keep running until `up -d` replaces them.
+# Steps: pull the images, start MySQL, back up the database (not on the very first deploy), run
+# the migrations, seed on the very first deploy only, start everything, then wait until the site
+# answers through HTTPS. Stops at the first error; the previous version keeps serving until
+# `up -d` replaces it, so a failed pull, backup or migration leaves the site as it was.
 set -euo pipefail
 
 TAG="${1:?usage: deploy.sh <image tag>}"
@@ -26,13 +27,30 @@ echo "==> Deploying ${TAG} (previous: ${PREVIOUS:-none})"
 echo "==> Starting the database"
 dc up -d --wait mysql mailpit
 
+# shellcheck disable=SC2016 # $MYSQL_PASSWORD is expanded inside the mysql container
+sql() { dc exec -T mysql sh -c 'mysql -ubovann -p"$MYSQL_PASSWORD" bovann -Nse "$1" 2>/dev/null' _ "$1"; }
+
+# A backup right before the migrations: MySQL can't undo table changes, so a migration that fails
+# halfway leaves the database between two versions. Skipped only when there is nothing to save
+# (first deploy: no migration table yet). A failed backup stops the deploy.
+HAS_DATA="$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'bovann' AND table_name = 't_schema_migrations'")"
+if [ "${HAS_DATA}" = "1" ]; then
+  echo "==> Pre-deploy backup"
+  dc up -d --wait backup
+  dc exec -T backup /bin/bash /backup.sh predeploy
+fi
+
 echo "==> Migrations"
-dc run --rm --no-deps api node dist/database/cli.js latest
+if ! dc run --rm --no-deps api node dist/database/cli.js latest; then
+  echo "Migrations FAILED for ${TAG}. Nothing else was changed: ${PREVIOUS:-the previous version} keeps serving." >&2
+  echo "The database may be partly migrated (MySQL can't undo table changes). Before deploying again, read" >&2
+  echo "the error above and, if needed, restore the pre-deploy backup (docs/deployment.md, \"Restore a backup\")." >&2
+  exit 1
+fi
 
 # The seed rewrites opening hours and space settings: run it only when the database is empty,
 # so the client's changes in the admin survive later deploys.
-# shellcheck disable=SC2016 # $MYSQL_PASSWORD is expanded inside the mysql container
-SPACES="$(dc exec -T mysql sh -c 'mysql -ubovann -p"$MYSQL_PASSWORD" bovann -Nse "SELECT COUNT(*) FROM t_spaces" 2>/dev/null')"
+SPACES="$(sql "SELECT COUNT(*) FROM t_spaces")"
 case "${SPACES}" in
   ''|*[!0-9]*) echo "Could not read t_spaces from the database (got: '${SPACES}')" >&2; exit 1 ;;
 esac

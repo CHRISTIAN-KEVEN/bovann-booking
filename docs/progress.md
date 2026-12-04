@@ -649,7 +649,10 @@ Recorded per batch from the first feature built with the team: pass-through rate
 **Product owner, 2026-12-04:** staging goes on a Contabo server. First decision: share it by its IP address. Changed the same day: a free DuckDNS subdomain until the production domain is bought.
 
 - **Runbook** (`docs/deployment.md`): DuckDNS steps (subdomain, IPv4, check with `ping`), Contabo notes (Ubuntu 24.04 image, SSH key at order or `ssh-copy-id`, change the emailed root password, point to the IPv4 address, no provider firewall), how to change the address later.
-- **No code change:** with a domain, the existing setup (Caddy, standard Let's Encrypt certificates) applies as built and tested in CI.
+- **Security model written down** (`docs/deployment.md`, "Security model", answering Keven's six points): who holds which credential (by hand, used by GitHub Actions, server only), how the server pulls private images (the job's read-only token, logged out after), network exposure, who can use the secrets, deploys and rollback.
+- **Hardening:** the deploy key is installed with `restrict` (tested with OpenSSH 9.6: the workflow's `scp` and command work; port forwarding and a terminal are refused). A **pre-deploy backup** runs before migrations (kept apart, last 5), a failed migration stops with a clear message while the current version keeps serving; CI checks that the first deploy takes no backup and the second one does, with the data in it.
+- **Correction:** the runbook's "Restore a backup" command fixed on PR #24 never reached `main` (the edit silently didn't apply, although the review comment said it had). Fixed now, with the edit checked.
+- With a domain, the existing setup (Caddy, standard Let's Encrypt certificates) applies as built and tested in CI.
 - **Dropped, for the record:** serving on the bare IP. It worked, with Caddy 2.11.4 and Let's Encrypt's short-lived IP certificates, but the independent review found a blocker (browsers send no server name to an IP and Docker changes the local address, so Caddy refused the connection; fixed with `default_sni` and a CI run on `127.0.0.1`). With a domain none of this is needed, so it was removed rather than kept as unused complexity.
 
 ## Then: Phase 4 — Payments

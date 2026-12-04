@@ -62,8 +62,12 @@ echo "==> deploy user (used only by GitHub Actions)"
 id deploy > /dev/null 2>&1 || useradd --create-home --shell /bin/bash deploy
 usermod -aG docker deploy
 install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
-grep -qxF "${DEPLOY_KEY}" /home/deploy/.ssh/authorized_keys 2>/dev/null \
-  || echo "${DEPLOY_KEY}" >> /home/deploy/.ssh/authorized_keys
+# `restrict`: the key can run the deploy commands and copy files, nothing else (no port, agent or
+# X11 forwarding, no interactive terminal).
+touch /home/deploy/.ssh/authorized_keys
+grep -vF "${DEPLOY_KEY}" /home/deploy/.ssh/authorized_keys > /home/deploy/.ssh/authorized_keys.new || true
+echo "restrict ${DEPLOY_KEY}" >> /home/deploy/.ssh/authorized_keys.new
+mv /home/deploy/.ssh/authorized_keys.new /home/deploy/.ssh/authorized_keys
 chown deploy:deploy /home/deploy/.ssh/authorized_keys
 chmod 600 /home/deploy/.ssh/authorized_keys
 

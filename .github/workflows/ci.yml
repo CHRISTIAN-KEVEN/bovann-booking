@@ -215,14 +215,22 @@ jobs:
           dc exec -T backup sh -c "gzip -dc '$file' | grep -q 'BOV-'" # the smoke test's booking
           echo "backup ok: $file"
 
-      - name: A second deploy keeps the data and does not seed again
+      - name: A second deploy backs up first, keeps the data and does not seed again
         working-directory: ${{ env.STAGING_DIR }}
         run: |
           grep -q 'First deploy: seeding' first-deploy.log
+          if grep -q 'Pre-deploy backup' first-deploy.log; then
+            echo "A pre-deploy backup ran on an empty database" >&2; exit 1
+          fi
           SKIP_PULL=1 ./deploy.sh smoke | tee second-deploy.log
           if grep -q 'First deploy: seeding' second-deploy.log; then
             echo "The seed ran again on a database that already had data" >&2; exit 1
           fi
+          grep -q 'Pre-deploy backup' second-deploy.log
+          dc() { docker compose --env-file .env --env-file release.env "$@"; }
+          file="$(dc exec -T backup sh -c 'ls -1t /backups/predeploy-*.sql.gz | head -1')"
+          dc exec -T backup sh -c "gzip -dc '$file' | grep -q 'BOV-'" # holds the smoke test's booking
+          echo "pre-deploy backup ok: $file"
           ./smoke-test.sh localhost
 
       - name: Logs on failure
