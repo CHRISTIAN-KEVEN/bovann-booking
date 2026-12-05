@@ -1,11 +1,19 @@
 /* eslint-disable no-console */
 import { loadEnv } from '../config/env';
 import { createDb } from './connection';
-import { assertMigrationSuccess, createMigrator } from './migrator';
+import { sql } from 'kysely';
+import {
+  assertMigrationSuccess,
+  createMigrator,
+  knownMigrationNames,
+  planDeployMigrations,
+} from './migrator';
 
 /**
- * Usage: tsx src/database/cli.ts <latest|down|reset|status>
+ * Usage: tsx src/database/cli.ts <latest|deploy|down|reset|status>
  *  - latest: apply every pending migration
+ *  - deploy: what a deploy runs: like latest, but when the database is ahead of this version
+ *            (a rollback) it skips instead of failing; refuses a diverged history
  *  - down:   roll back the most recent migration
  *  - reset:  roll back everything (refused in production)
  *  - status: list migrations and whether they have run
@@ -19,6 +27,30 @@ async function main(): Promise<void> {
   try {
     switch (command) {
       case 'latest': {
+        const result = await migrator.migrateToLatest();
+        report(result.results);
+        assertMigrationSuccess(result);
+        break;
+      }
+      case 'deploy': {
+        const exists = await sql<{ n: number }>`
+          SELECT COUNT(*) AS n FROM information_schema.tables
+          WHERE table_schema = DATABASE() AND table_name = 't_schema_migrations'`.execute(db);
+        const applied = Number(exists.rows[0]?.n)
+          ? (
+              await sql<{
+                name: string;
+              }>`SELECT name FROM t_schema_migrations ORDER BY name`.execute(db)
+            ).rows.map((r) => r.name)
+          : [];
+        const plan = planDeployMigrations(applied, knownMigrationNames());
+        if (plan.action === 'refuse') throw new Error(`Not migrating: ${plan.reason}.`);
+        if (plan.action === 'skip-database-ahead') {
+          console.log(
+            `Database is ahead of this version (rollback): migrations skipped. Newer migrations kept: ${plan.unknown.join(', ')}`,
+          );
+          break;
+        }
         const result = await migrator.migrateToLatest();
         report(result.results);
         assertMigrationSuccess(result);
@@ -51,7 +83,7 @@ async function main(): Promise<void> {
         break;
       }
       default:
-        throw new Error(`Unknown command "${command}". Use latest, down, reset or status.`);
+        throw new Error(`Unknown command "${command}". Use latest, deploy, down, reset or status.`);
     }
   } finally {
     await db.destroy();

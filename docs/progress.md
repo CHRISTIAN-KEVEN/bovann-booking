@@ -644,6 +644,25 @@ It reproduced or checked each point; all were fixed:
 
 Recorded per batch from the first feature built with the team: pass-through rate, blocked rate, defects found after merge, Keven's time per feature.
 
+## Staging address: a DuckDNS domain; Contabo notes (in review)
+
+**Product owner, 2026-12-04:** staging goes on a Contabo server. First decision: share it by its IP address. Changed the same day: a free DuckDNS subdomain until the production domain is bought.
+
+- **Runbook** (`docs/deployment.md`): DuckDNS steps (subdomain, IPv4, check with `ping`), Contabo notes (Ubuntu 24.04 image, SSH key at order or `ssh-copy-id`, change the emailed root password, point to the IPv4 address, no provider firewall), how to change the address later.
+- **Security model written down** (`docs/deployment.md`, "Security model", answering Keven's six points): who holds which credential (by hand, used by GitHub Actions, server only), how the server pulls private images (the job's read-only token, logged out after), network exposure, who can use the secrets, deploys and rollback.
+- **Hardening:** the deploy key is installed with `restrict` (tested with OpenSSH 9.6: the workflow's `scp` and command work; port forwarding and a terminal are refused). A **pre-deploy backup** runs before migrations (kept apart, last 5), a failed migration stops with a clear message while the current version keeps serving; CI checks that the first deploy takes no backup and the second one does, with the data in it.
+- **Second review (reviewer agent, "Not ready"), all fixed:**
+  - _Blocker:_ a rollback to an older version would have failed, because Kysely refuses a database holding a migration the code doesn't know. Deploys now run `cli.js deploy`: pending migrations are applied, a database that is ahead (rollback) is left as it is with a message, and a history that differs both ways is refused. Unit tests for the decision; checked on a real MySQL (new, level, ahead, diverged); CI deploys over a database with a migration "from the future".
+  - Restoring after a half-applied migration would have left its extra tables: new `restore.sh` (saves the current database first, stops the API and website, recreates the database as root, imports, restarts). CI restores the pre-deploy backup over a database with an extra table and checks the table is gone and the bookings are back. A third review found that the newer code would briefly have run on the restored older database: `restore.sh` now leaves the API and website stopped, and a deploy of the matching version starts them (CI checks both).
+  - Rotating the deploy key kept the old one: `setup-server.sh` now writes exactly one key.
+  - A MySQL error before the backup stopped the deploy silently: it now says so.
+  - The server's `docker logout` now runs even when the deploy fails.
+  - MySQL passwords go through `MYSQL_PWD`, not the command line. Wording corrected: `restrict` blocks forwarding and terminals, but the key can still run any command (root-equivalent through Docker).
+  - Docs: which containers have health checks, the pre-deploy backup in the overview, the root password still opening Contabo's VNC console (keep it in a password manager), image visibility in a public repository.
+- **Correction:** the runbook's "Restore a backup" command fixed on PR #24 never reached `main` (the edit silently didn't apply, although the review comment said it had). Fixed now, with the edit checked.
+- With a domain, the existing setup (Caddy, standard Let's Encrypt certificates) applies as built and tested in CI.
+- **Dropped, for the record:** serving on the bare IP. It worked, with Caddy 2.11.4 and Let's Encrypt's short-lived IP certificates, but the independent review found a blocker (browsers send no server name to an IP and Docker changes the local address, so Caddy refused the connection; fixed with `default_sni` and a CI run on `127.0.0.1`). With a domain none of this is needed, so it was removed rather than kept as unused complexity.
+
 ## Then: Phase 4 — Payments
 
 Real provider adapter (Hub2 / FedaPay / PayDunya, depending on Bovann Group's choice), signed webhooks, reconciliation job, card redirect flow, for bookings and for sellers' passes. Needs: the provider's sandbox credentials.

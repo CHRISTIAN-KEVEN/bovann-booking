@@ -62,8 +62,12 @@ echo "==> deploy user (used only by GitHub Actions)"
 id deploy > /dev/null 2>&1 || useradd --create-home --shell /bin/bash deploy
 usermod -aG docker deploy
 install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
-grep -qxF "${DEPLOY_KEY}" /home/deploy/.ssh/authorized_keys 2>/dev/null \
-  || echo "${DEPLOY_KEY}" >> /home/deploy/.ssh/authorized_keys
+# Exactly one key: the deploy key given now. Running this again with a new key (rotation) removes
+# the old one. `restrict` turns off port, agent and X11 forwarding and the interactive terminal;
+# the key can still run any command as `deploy`, and `deploy` controls Docker, which is
+# equivalent to root on this server. Keep the private key in GitHub secrets only.
+echo "restrict ${DEPLOY_KEY}" > /home/deploy/.ssh/authorized_keys.new
+mv /home/deploy/.ssh/authorized_keys.new /home/deploy/.ssh/authorized_keys
 chown deploy:deploy /home/deploy/.ssh/authorized_keys
 chmod 600 /home/deploy/.ssh/authorized_keys
 
