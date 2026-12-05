@@ -663,6 +663,13 @@ Recorded per batch from the first feature built with the team: pass-through rate
 - With a domain, the existing setup (Caddy, standard Let's Encrypt certificates) applies as built and tested in CI.
 - **Dropped, for the record:** serving on the bare IP. It worked, with Caddy 2.11.4 and Let's Encrypt's short-lived IP certificates, but the independent review found a blocker (browsers send no server name to an IP and Docker changes the local address, so Caddy refused the connection; fixed with `default_sni` and a CI run on `127.0.0.1`). With a domain none of this is needed, so it was removed rather than kept as unused complexity.
 
+## Fix: the deploy saw no server (in review)
+
+**2026-12-05, first deploy to Keven's Contabo server** (`ocdlive.duckdns.org`). Keven prepared the server, the DuckDNS name and the GitHub settings. The first run of "Deploy staging" ended green but deployed nothing: its first job reads `STAGING_HOST` and `STAGING_DOMAIN`, which live in the `staging` environment, and a job only sees an environment's secrets and variables when it names that environment. That job didn't, so it saw "no server configured" and skipped the rest. CI never caught it, since no server existed before.
+
+- The check job now names the `staging` environment (so the "main only" rule applies to it too).
+- The optional studio phone variable had the same problem in the build job. The check job now passes it on, so the build job, which can push images, stays without access to the server's secrets.
+
 ## Then: Phase 4 — Payments
 
 Real provider adapter (Hub2 / FedaPay / PayDunya, depending on Bovann Group's choice), signed webhooks, reconciliation job, card redirect flow, for bookings and for sellers' passes. Needs: the provider's sandbox credentials.

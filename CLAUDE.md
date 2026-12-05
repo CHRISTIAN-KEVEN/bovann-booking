@@ -27,7 +27,7 @@ The product owner is Keven. He wants to understand decisions, not copy code.
 
 ## Current status (keep this section short; update it in every PR)
 
-_As of 2026-12-04, branch `chore/staging-on-ip` (PR #26: DuckDNS and Contabo notes)._
+_As of 2026-12-05, branch `fix/deploy-reads-staging-settings` (the deploy now sees the staging server's settings)._
 
 - **Built:**
   - Customer booking flow: mode, calendar, slots and packages, details, simulated payment, confirmation, receipt, "Retrouver ma réservation".
@@ -38,7 +38,7 @@ _As of 2026-12-04, branch `chore/staging-on-ip` (PR #26: DuckDNS and Contabo not
   - Live directory: the "En direct" wall, seller sign-in by code (simulated sender), posting and staff review with review hours, and **passes: a monthly or annual pass is required to post** (single-live payment switched off).
 - **Next:**
   1. Keven's next feature: the first one through the full agent loop, supervised.
-  2. Staging on Keven's Contabo server with a free DuckDNS subdomain until the production domain is bought: Keven prepares the server, the DuckDNS name and the GitHub secrets (`docs/deployment.md`), then the architect runs and checks the first deploy.
+  2. Staging on Keven's Contabo server at `ocdlive.duckdns.org` (until the production domain is bought): server, DuckDNS name and GitHub settings are ready (2026-12-05); the first deploy waits for this fix, then the architect runs and checks it.
   3. Categories: the booking form uses the shared category list with "Autre"; admin list of typed categories.
   4. Later, offered and not yet requested: block a seller, automatic blocking.
 - **Blocked on Bovann:** the real payment provider (Phase 4) and the WhatsApp/SMS provider.

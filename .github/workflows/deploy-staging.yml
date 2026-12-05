@@ -34,15 +34,21 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
+    # The server's settings are environment secrets and variables: a job sees them only when it
+    # names the environment. Without this line the check saw nothing and skipped every deploy.
+    # Reads two values only; the environment's branch rule (main) applies here too.
+    environment: staging
     outputs:
       ready: ${{ steps.check.outputs.ready }}
       tag: ${{ steps.check.outputs.tag }}
       build: ${{ steps.check.outputs.build }}
+      studio_phone: ${{ steps.check.outputs.studio_phone }}
     steps:
       - id: check
         env:
           HOST: ${{ secrets.STAGING_HOST }}
           DOMAIN: ${{ vars.STAGING_DOMAIN }}
+          STUDIO_PHONE: ${{ vars.STAGING_STUDIO_CONTACT_PHONE }}
           INPUT_TAG: ${{ inputs.tag }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
@@ -56,7 +62,9 @@ jobs:
             echo "::error::'$tag' is not a full commit SHA (40 hexadecimal characters)."; exit 1
           fi
           build=true; [ -n "$INPUT_TAG" ] && build=false
-          { echo "ready=true"; echo "tag=$tag"; echo "build=$build"; } >> "$GITHUB_OUTPUT"
+          # Passed on to the build job, which has no access to the environment (it can push images,
+          # so it is kept away from the server's secrets).
+          { echo "ready=true"; echo "tag=$tag"; echo "build=$build"; echo "studio_phone=$STUDIO_PHONE"; } >> "$GITHUB_OUTPUT"
 
   build:
     name: Build and push the images
@@ -77,7 +85,7 @@ jobs:
       - name: Build and push
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          STUDIO_PHONE: ${{ vars.STAGING_STUDIO_CONTACT_PHONE }}
+          STUDIO_PHONE: ${{ needs.prepare.outputs.studio_phone }}
         run: |
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           source="org.opencontainers.image.source=https://github.com/${{ github.repository }}"
