@@ -36,8 +36,11 @@ jobs:
     runs-on: ubuntu-24.04
     # The server's settings are environment secrets and variables: a job sees them only when it
     # names the environment. Without this line the check saw nothing and skipped every deploy.
-    # Reads two values only; the environment's branch rule (main) applies here too.
-    environment: staging
+    # It reads the host, the domain and the optional studio phone; the environment's branch rule
+    # (main) applies here too. `deployment: false`: no deployment record for a mere check.
+    environment:
+      name: staging
+      deployment: false
     outputs:
       ready: ${{ steps.check.outputs.ready }}
       tag: ${{ steps.check.outputs.tag }}
@@ -60,6 +63,11 @@ jobs:
           # Only a full commit SHA: the tag ends up in a command on the server.
           if ! [[ "$tag" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::'$tag' is not a full commit SHA (40 hexadecimal characters)."; exit 1
+          fi
+          # A typo or a pasted line break in this variable must not slip extra outputs (such as a
+          # second tag=) past the check above.
+          if [ -n "$STUDIO_PHONE" ] && ! [[ "$STUDIO_PHONE" =~ ^\+?[0-9\ ]{6,20}$ ]]; then
+            echo "::error::STAGING_STUDIO_CONTACT_PHONE is not a phone number (digits, spaces, optional +)."; exit 1
           fi
           build=true; [ -n "$INPUT_TAG" ] && build=false
           # Passed on to the build job, which has no access to the environment (it can push images,

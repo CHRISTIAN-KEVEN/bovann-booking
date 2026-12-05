@@ -669,6 +669,8 @@ Recorded per batch from the first feature built with the team: pass-through rate
 
 - The check job now names the `staging` environment (so the "main only" rule applies to it too).
 - The optional studio phone variable had the same problem in the build job. The check job now passes it on, so the build job, which can push images, stays without access to the server's secrets.
+- Checked: a deploy started from the fix branch is refused by the environment's "main only" rule, as intended.
+- Review (reviewer agent, "Ready after small fixes"): the phone value is now checked before it becomes a job output (a pasted line break could have added a second, unchecked version); the check job no longer records a deployment of its own (`deployment: false`); comment and runbook updated.
 
 ## Then: Phase 4 — Payments
 
