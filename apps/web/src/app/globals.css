@@ -3,6 +3,8 @@
  * Every colour pair used for text meets WCAG AA (4.5:1) on its background.
  */
 :root {
+  /* Height of the demo banner (DemoBanner): 0 without it, set on <body class="demo">. */
+  --demo-banner-h: 0px;
   --color-ink: #14151b;
   --color-ink-raised: #2a2b33;
   --color-ground: #f5f5f2;
@@ -90,4 +92,8 @@ fieldset {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+body.demo {
+  --demo-banner-h: 28px;
 }

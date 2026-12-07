@@ -678,11 +678,17 @@ Recorded per batch from the first feature built with the team: pass-through rate
 
 **Product owner, 2026-12-07:** typing the site password on every visit was a burden. Options discussed: keep the lock (with a password easier to remember), open only the public pages, or open everything. Chosen: **open the site, keep a password on the email inbox only.**
 
-- **Web:** a "Site de démonstration : les paiements sont simulés, aucun argent n’est débité." banner (and in English) at the top of every page, shown only in builds with simulated payments (staging, development), never in production.
+- **Web:** a "Site de démo : paiements simulés" banner (and in English) at the top of every page, shown only in builds with simulated payments (staging, development), never in production.
 - **Caddy:** the password now covers `/mailpit/` only (its emails show customers' details). `noindex` and the `robots.txt` that refuses search engines stay.
 - **Accepted on staging:** anyone who finds the address can make bookings paid by simulation, or sign in as a seller with the code shown on screen. Only test data; staging can be reset.
 - **Outside check** (after each deploy and in CI): the site is open and shows the banner in French and English; the inbox and its API refuse no password and a wrong one; `robots.txt` refuses everything.
 - **Tests:** 2 web tests (banner in both languages; absent with real payments). Web: 83.
+- **Review (reviewer agent, "Not ready"), fixed:**
+  - _Blocker:_ the server would have kept the old rules. Compose doesn't recreate Caddy when only its file changes, and Caddy doesn't watch it, so the deploy would have gone red with the password still on. `deploy.sh` now restarts Caddy when the Caddyfile differs from the one last applied. CI changes the file (as a new file, the hardest case), deploys, checks the change is live, and checks an unchanged file causes no restart.
+  - The banner pushed full-screen layouts down (admin sidebar cut off at the bottom, the phone admin menu under its top bar). The banner is now one line of fixed height (`--demo-banner-h`), stays at the top while scrolling, and the layouts that fill the screen or stick to the top subtract it. Texts shortened to fit one line on a phone: "Site de démo : paiements simulés" / "Demo site: payments are simulated".
+  - Checked in Chrome at 390 and 1440 px with the staging build: home, wall, booking, seller sign-in and the admin (top, scrolled, phone menu open); the end-to-end suite passes with the banner (10/10). No console errors besides the expected 401 on the seller sign-in page.
+  - **Found on the way:** with `E2E_DATABASE_URL` (documented in CLAUDE.md), the test administrator was created in the development database, so the posting journey couldn't sign in. Fixed in `e2e/support/accounts.ts`. CI doesn't use that option, which is why it never failed there.
+  - Docs: staging must hold made-up names and phone numbers only (told to the client too); a rollback to before this change fails the banner check; the open `/dev` payment endpoints named; the inbox password change as a copyable block.
 
 ## Then: Phase 4 — Payments
 

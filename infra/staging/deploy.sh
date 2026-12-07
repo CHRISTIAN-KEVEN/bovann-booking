@@ -66,6 +66,15 @@ fi
 
 echo "==> Starting ${TAG}"
 dc up -d --wait --remove-orphans
+# Compose recreates a container only when its own settings change, and Caddy doesn't watch its
+# file: a new Caddyfile (copied by the workflow) would be ignored. Restart Caddy when the file
+# differs from the one last applied (the restart also picks up a file replaced by a new one).
+CADDY_SUM="$(sha256sum Caddyfile | cut -d' ' -f1)"
+if [ "$(cat .caddyfile.applied 2>/dev/null || true)" != "${CADDY_SUM}" ]; then
+  echo "==> Applying the Caddyfile"
+  dc restart caddy
+  echo "${CADDY_SUM}" > .caddyfile.applied
+fi
 mv release.env.next release.env
 
 DOMAIN="$(sed -n 's/^STAGING_DOMAIN=//p' .env | tr -d "'\"")"

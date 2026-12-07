@@ -22,7 +22,7 @@ export const en: Translation<Messages> = {
     switchToLabel: 'View the site in French',
   },
   demo: {
-    banner: 'Demo site: payments are simulated, no money is taken.',
+    banner: 'Demo site: payments are simulated',
   },
   meta: {
     title: 'OCD Live — Book your live in Lomé',

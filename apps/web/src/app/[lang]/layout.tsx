@@ -7,6 +7,7 @@ import '@fontsource/poppins/700.css';
 import '@fontsource/poppins/800.css';
 import { DemoBanner } from '@/components/DemoBanner';
 import { FlowProvider } from '@/components/FlowProvider';
+import { PAYMENT_SIMULATION } from '@/lib/api';
 import { LOCALES, isLocale } from '@/i18n/config';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { MESSAGES } from '@/i18n/messages';
@@ -48,7 +49,7 @@ export default async function RootLayout({
   if (!isLocale(lang)) notFound();
   return (
     <html lang={lang}>
-      <body>
+      <body className={PAYMENT_SIMULATION ? 'demo' : undefined}>
         <DemoBanner locale={lang} />
         <I18nProvider locale={lang} messages={MESSAGES[lang]}>
           <FlowProvider>{children}</FlowProvider>

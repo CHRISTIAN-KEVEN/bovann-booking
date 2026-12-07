@@ -44,7 +44,7 @@ expect_status 401 "email inbox refuses a wrong password" -u "${USER_NAME}:wrong-
 home="$("${CURL[@]}" -D - "${BASE}/")"
 grep -qi '^x-robots-tag: noindex' <<< "${home}" || fail "pages must carry X-Robots-Tag: noindex"
 pass "pages are hidden from search engines"
-grep -q 'Site de démonstration' <<< "${home}" || fail "the home page must show the demo banner"
+grep -q 'Site de démo' <<< "${home}" || fail "the home page must show the demo banner"
 grep -q 'Demo site' <<< "$("${CURL[@]}" "${BASE}/en")" || fail "the English home page must show the demo banner"
 pass "demo banner shown (French and English)"
 robots_txt="$("${CURL[@]}" "${BASE}/robots.txt")"

@@ -1,10 +1,20 @@
+/* One line of fixed height (--demo-banner-h, globals.css), kept at the top while scrolling:
+   layouts that fill the screen or stick to the top subtract that height. */
 .banner {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: var(--demo-banner-h);
+  line-height: var(--demo-banner-h);
+  padding: 0 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   background: var(--color-accent-soft);
   border-bottom: 1px solid var(--color-accent-border);
+  box-sizing: border-box;
   color: var(--color-accent-hover);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  line-height: 1.35;
-  padding: 6px 16px;
   text-align: center;
 }

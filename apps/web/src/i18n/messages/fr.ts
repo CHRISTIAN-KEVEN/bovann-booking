@@ -20,7 +20,7 @@ export const fr = {
     switchToLabel: 'Voir le site en anglais',
   },
   demo: {
-    banner: 'Site de démonstration : les paiements sont simulés, aucun argent n’est débité.',
+    banner: 'Site de démo : paiements simulés',
   },
   meta: {
     title: 'OCD Live — Réservez votre live à Lomé',

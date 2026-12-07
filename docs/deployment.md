@@ -73,7 +73,7 @@ You need: a VPS, a domain or subdomain pointing to it (a free [DuckDNS](https://
      node dist/admin/create-admin.js --email <their email> --name "<their name>"
    ```
    It prints a temporary password, changed at first sign-in.
-8. **Share with the client:** the address and, **separately**, their admin sign-in. The site itself needs no password (decided 2026-12-07): every page shows a "demo site, payments simulated" banner, and search engines are kept out.
+8. **Share with the client:** the address and, **separately**, their admin sign-in. The site itself needs no password (decided 2026-12-07): every page shows a "demo site, payments simulated" banner, and search engines are kept out. Tell them to use **made-up names and phone numbers only**: the site is open, and with simulated codes anyone can sign in as any seller number.
 
 ## Security model
 
@@ -117,8 +117,8 @@ At each deploy, the deploy job sends its own `GITHUB_TOKEN` to the server over t
 - Only Caddy publishes ports: 80 (certificate checks, then redirect) and 443. **MySQL, the API, the website and the inbox publish none**; they talk on the stack's private Docker network.
 - The server's firewall (`ufw`) allows SSH, 80 and 443 only; Contabo has no firewall in front by default. Note that Docker's published ports bypass `ufw`, which is why nothing but Caddy is published.
 - SSH: keys only, root by key only (`PermitRootLogin prohibit-password`).
-- **The site and the API are open** (product owner, 2026-12-07: a password on every visit was a burden for the client). Every page shows "Site de démonstration : les paiements sont simulés" (and in English), search engines are kept out (`noindex`, `robots.txt`), and the API keeps its own limits per connection.
-- **Accepted on staging:** anyone who finds the address can make bookings paid by simulation, or sign in as a seller with the code shown on screen. Only test data is affected; reset staging if it fills up.
+- **The site and the API are open** (product owner, 2026-12-07: a password on every visit was a burden for the client). Every page shows "Site de démo : paiements simulés" (and in English), search engines are kept out (`noindex`, `robots.txt`), and the API keeps its own limits per connection.
+- **Accepted on staging:** anyone who finds the address can make bookings paid by simulation, confirm or fail pending simulated payments (the `/api/v1/dev/…` endpoints exist only with simulated payments), or sign in as a seller with the code shown on screen. So staging must hold **made-up names and phone numbers only**; reset it if it fills up.
 - **The email inbox (`/mailpit/`) keeps a password,** because the emails show customers' names, phone numbers and business details.
 
 ### Who can use the secrets
@@ -141,12 +141,26 @@ GitHub gives the `staging` secrets to workflows that run for `main`. Anyone who 
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Deploy                    | Merge a PR into `main`. Progress: GitHub → Actions → Deploy staging.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | See emails sent           | `https://<domain>/mailpit/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Roll back                 | Actions → Deploy staging → Run workflow, with the SHA of the previous deploy (shown in each run's summary). Migrations are not undone, so a migration must keep working with the previous version of the code (add first, remove in a later release).                                                                                                                                                                                                                                                          |
+| Roll back                 | Actions → Deploy staging → Run workflow, with the SHA of the previous deploy (shown in each run's summary). Migrations are not undone, so a migration must keep working with the previous version of the code (add first, remove in a later release). A rollback to a version from before 2026-12-07 has no demo banner, so the outside check fails on that one line although the deploy worked.                                                                                                               |
 | Logs                      | `cd /opt/bovann/staging && docker compose --env-file .env --env-file release.env logs -f api`                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Make a backup now         | `docker compose … exec backup /bin/bash /backup.sh once` (`…` = `--env-file .env --env-file release.env`, in `/opt/bovann/staging`)                                                                                                                                                                                                                                                                                                                                                                            |
 | Restore a backup          | In `/opt/bovann/staging`: `./restore.sh --list` (nightly `bovann-*`, pre-deploy `predeploy-*`, pre-restore `prerestore-*`), then `./restore.sh <file> --yes`. It saves the current database first, stops the API and website, recreates the database (so a half-applied migration leaves nothing behind) and imports. The API and website **stay stopped**: start them by deploying the version that matches the backup (Run workflow with the previous SHA after a bad migration, the current one otherwise). |
-| Change the inbox password | On the server, in `/opt/bovann/staging`: `NEW="$(openssl rand -base64 18 \| tr -d '/+=' \| cut -c1-16)"; HASH="$(docker run --rm caddy:2.10 caddy hash-password --plaintext "$NEW")"; grep -v '^STAGING_AUTH_HASH=' .env > .env.new && echo "STAGING_AUTH_HASH='$HASH'" >> .env.new && cat .env.new > .env && rm .env.new; docker compose … up -d caddy; echo "$NEW"`, then update the GitHub secret `STAGING_PASSWORD` with the new password.                                                                 |
+| Change the inbox password | See "Changing the inbox password" below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Reset staging to empty    | `docker compose … down -v` (deletes all data), then redeploy.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+
+### Changing the inbox password
+
+On the server, in `/opt/bovann/staging`:
+
+```bash
+NEW="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-16)"
+HASH="$(docker run --rm caddy:2.10 caddy hash-password --plaintext "$NEW")"
+grep -v '^STAGING_AUTH_HASH=' .env > .env.new && echo "STAGING_AUTH_HASH='$HASH'" >> .env.new && cat .env.new > .env && rm .env.new
+docker compose --env-file .env --env-file release.env up -d caddy
+echo "New inbox password: $NEW"
+```
+
+Save it in your password manager, then update the GitHub secret: `gh secret set STAGING_PASSWORD -R CHRISTIAN-KEVEN/bovann-booking --env staging`.
 
 ## Not done yet (before production)
 
