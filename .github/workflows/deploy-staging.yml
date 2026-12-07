@@ -164,7 +164,7 @@ jobs:
         run: |
           {
             echo "### Staging deployed"
-            echo "- Site: https://${{ vars.STAGING_DOMAIN }}"
+            echo "- Site: https://${{ vars.STAGING_DOMAIN }} (open; email inbox at /mailpit/, with the password)"
             echo "- Version: \`$TAG\`"
             echo "- Roll back: Actions → Deploy staging → Run workflow, with the SHA of the previous deploy."
           } >> "$GITHUB_STEP_SUMMARY"

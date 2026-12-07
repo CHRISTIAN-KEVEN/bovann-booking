@@ -1,6 +1,6 @@
 /* Home page: light and warm, with the studio scene. */
 .landing {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--demo-banner-h));
   display: flex;
   flex-direction: column;
   background: #f7f3ee;

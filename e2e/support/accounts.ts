@@ -46,7 +46,16 @@ export async function signInAsOwner(request: APIRequestContext): Promise<{ email
       '--name',
       'E2E Owner',
     ],
-    { cwd: new URL('../..', import.meta.url), encoding: 'utf8' },
+    {
+      cwd: new URL('../..', import.meta.url),
+      encoding: 'utf8',
+      // Same database as the API under test (playwright.config.ts): with E2E_DATABASE_URL the
+      // administrator was created in the development database and could not sign in.
+      env: {
+        ...process.env,
+        ...(process.env.E2E_DATABASE_URL ? { DATABASE_URL: process.env.E2E_DATABASE_URL } : {}),
+      },
+    },
   );
   const temporary = out.match(/Temporary password[^:]*:\s*(\S+)/)?.[1];
   if (!temporary) throw new Error(`admin:create gave no temporary password:\n${out}`);

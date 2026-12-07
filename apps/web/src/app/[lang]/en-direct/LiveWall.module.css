@@ -1,7 +1,7 @@
 /* "En direct" wall. Phone first; computers from 900px (categories in a row, wider grid). */
 
 .page {
-  min-height: 100vh;
+  min-height: calc(100vh - var(--demo-banner-h));
   display: flex;
   flex-direction: column;
   background: #f7f3ee;

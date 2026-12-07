@@ -233,6 +233,19 @@ jobs:
           echo "pre-deploy backup ok: $file"
           ./smoke-test.sh localhost
 
+      - name: A changed Caddyfile is applied by the next deploy
+        working-directory: ${{ env.STAGING_DIR }}
+        run: |
+          # sed -i writes a new file, the hardest case for a single-file mount.
+          sed -i 's/^\t\t-Server$/\t\t-Server\n\t\tX-Deploy-Check "applied"/' Caddyfile
+          grep -q 'X-Deploy-Check' Caddyfile
+          SKIP_PULL=1 ./deploy.sh smoke | tee caddy-deploy.log
+          grep -q 'Applying the Caddyfile' caddy-deploy.log
+          curl -skI https://localhost/healthz | grep -qi '^x-deploy-check: applied'
+          # Unchanged file: no restart on the next deploy.
+          SKIP_PULL=1 ./deploy.sh smoke | tee same-deploy.log
+          if grep -q 'Applying the Caddyfile' same-deploy.log; then echo "Caddy restarted without a change" >&2; exit 1; fi
+
       - name: A rollback deploys over a newer database (migrations skipped, not failed)
         working-directory: ${{ env.STAGING_DIR }}
         run: |
