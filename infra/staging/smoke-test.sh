@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks a running staging site from the outside, the way a visitor would.
+# Checks a running staging site from the outside, the way a visitor would. The site and the API
+# are open; STAGING_PASSWORD is the Mailpit inbox password.
 #
 #   STAGING_PASSWORD=... ./smoke-test.sh staging.example.com           read-only checks
 #   STAGING_PASSWORD=... ./smoke-test.sh staging.example.com --book    also books a slot and pays
@@ -35,25 +36,33 @@ expect_status() {
 echo "Smoke test of ${BASE}"
 
 # --- Access rules ----------------------------------------------------------------------------
-expect_status 401 "site asks for the password" "${BASE}/"
-expect_status 401 "API asks for the password" "${BASE}/api/v1/spaces/${SPACE}"
+expect_status 200 "site is open" "${BASE}/"
 expect_status 200 "health check is open" "${BASE}/healthz"
-robots="$("${CURL[@]}" -D - -o /dev/null "${AUTH[@]}" "${BASE}/")"
-grep -qi '^x-robots-tag: noindex' <<< "${robots}" || fail "pages must carry X-Robots-Tag: noindex"
+expect_status 401 "email inbox asks for the password" "${BASE}/mailpit/"
+expect_status 401 "email inbox API asks for the password" "${BASE}/mailpit/api/v1/messages"
+expect_status 401 "email inbox refuses a wrong password" -u "${USER_NAME}:wrong-${STAGING_PASSWORD}" "${BASE}/mailpit/"
+home="$("${CURL[@]}" -D - "${BASE}/")"
+grep -qi '^x-robots-tag: noindex' <<< "${home}" || fail "pages must carry X-Robots-Tag: noindex"
 pass "pages are hidden from search engines"
+grep -q 'Site de démonstration' <<< "${home}" || fail "the home page must show the demo banner"
+grep -q 'Demo site' <<< "$("${CURL[@]}" "${BASE}/en")" || fail "the English home page must show the demo banner"
+pass "demo banner shown (French and English)"
+robots_txt="$("${CURL[@]}" "${BASE}/robots.txt")"
+grep -q 'Disallow: /' <<< "${robots_txt}" || fail "robots.txt must disallow everything"
+pass "robots.txt disallows everything"
 
 # --- Pages -----------------------------------------------------------------------------------
 for path in / /en /reserver/date /en-direct /en/en-direct /mes-reservations /conditions /admin/connexion /vendeur/connexion; do
-  expect_status 200 "page ${path}" "${AUTH[@]}" "${BASE}${path}"
+  expect_status 200 "page ${path}" "${BASE}${path}"
 done
 expect_status 200 "email inbox (Mailpit)" "${AUTH[@]}" "${BASE}/mailpit/"
 
 # --- API -------------------------------------------------------------------------------------
-space="$("${CURL[@]}" -f "${AUTH[@]}" "${BASE}/api/v1/spaces/${SPACE}")" || fail "space details"
+space="$("${CURL[@]}" -f "${BASE}/api/v1/spaces/${SPACE}")" || fail "space details"
 today="$(jq -r '.booking.today' <<< "${space}")"
 [ -n "${today}" ] && [ "${today}" != null ] || fail "space details without today's date"
 pass "API answers (studio today: ${today})"
-lives="$("${CURL[@]}" -f "${AUTH[@]}" "${BASE}/api/v1/lives")" || fail "live wall"
+lives="$("${CURL[@]}" -f "${BASE}/api/v1/lives")" || fail "live wall"
 jq -e '.categories | length > 0' > /dev/null <<< "${lives}" || fail "live wall without categories"
 pass "live wall answers"
 
@@ -63,9 +72,9 @@ pass "live wall answers"
 echo "Booking a slot (simulated payment)"
 start=""
 for month in "${today:0:7}" "$(date -u -d "${today:0:7}-01 +1 month" +%Y-%m)"; do
-  days="$("${CURL[@]}" -f "${AUTH[@]}" "${BASE}/api/v1/spaces/${SPACE}/availability?month=${month}")"
+  days="$("${CURL[@]}" -f "${BASE}/api/v1/spaces/${SPACE}/availability?month=${month}")"
   for day in $(jq -r '.days[] | select(.status == "AVAILABLE" or .status == "FEW") | .date' <<< "${days}"); do
-    start="$("${CURL[@]}" -f "${AUTH[@]}" "${BASE}/api/v1/spaces/${SPACE}/availability/${day}?mode=IN_PERSON" \
+    start="$("${CURL[@]}" -f "${BASE}/api/v1/spaces/${SPACE}/availability/${day}?mode=IN_PERSON" \
       | jq -r '[.slots[] | select(.status == "AVAILABLE")][0].start // empty')"
     [ -n "${start}" ] && break 2
   done
@@ -82,7 +91,7 @@ body="$(jq -n --arg start "${start}" --arg space "${SPACE}" '{
   acceptTerms: true,
   payment: { method: "MOBILE_MONEY", channel: "TMONEY", payerPhone: "+22890000099" }
 }')"
-created="$("${CURL[@]}" -f "${AUTH[@]}" -H 'Content-Type: application/json' -d "${body}" \
+created="$("${CURL[@]}" -f -H 'Content-Type: application/json' -d "${body}" \
   "${BASE}/api/v1/bookings")" || fail "booking refused"
 ref="$(jq -r '.booking.reference' <<< "${created}")"
 token="$(jq -r '.accessToken' <<< "${created}")"
@@ -90,14 +99,14 @@ token="$(jq -r '.accessToken' <<< "${created}")"
 pass "slot held, booking ${ref}"
 
 before="$("${CURL[@]}" -f "${AUTH[@]}" "${BASE}/mailpit/api/v1/messages?limit=1" | jq '.total')"
-"${CURL[@]}" -f "${AUTH[@]}" -X POST "${BASE}/api/v1/dev/payments/${ref}/succeed" > /dev/null \
+"${CURL[@]}" -f -X POST "${BASE}/api/v1/dev/payments/${ref}/succeed" > /dev/null \
   || fail "simulated payment refused (is staging running with DEPLOY_ENV=staging?)"
-booking="$("${CURL[@]}" -f "${AUTH[@]}" -H "X-Booking-Token: ${token}" "${BASE}/api/v1/bookings/${ref}")"
+booking="$("${CURL[@]}" -f -H "X-Booking-Token: ${token}" "${BASE}/api/v1/bookings/${ref}")"
 [ "$(jq -r '.status' <<< "${booking}")" = CONFIRMED ] || fail "booking not confirmed after payment"
 pass "payment simulated, booking confirmed"
 
-expect_status 200 "receipt PDF" "${AUTH[@]}" -H "X-Booking-Token: ${token}" "${BASE}/api/v1/bookings/${ref}/receipt"
-expect_status 409 "the slot can't be booked twice" "${AUTH[@]}" -H 'Content-Type: application/json' \
+expect_status 200 "receipt PDF" -H "X-Booking-Token: ${token}" "${BASE}/api/v1/bookings/${ref}/receipt"
+expect_status 409 "the slot can't be booked twice" -H 'Content-Type: application/json' \
   -d "$(jq '.customer.phone = "+22890000098" | .payment.payerPhone = "+22890000098"' <<< "${body}")" \
   "${BASE}/api/v1/bookings"
 

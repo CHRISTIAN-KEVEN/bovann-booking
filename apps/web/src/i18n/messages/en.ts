@@ -21,6 +21,9 @@ export const en: Translation<Messages> = {
     switchTo: 'Français',
     switchToLabel: 'View the site in French',
   },
+  demo: {
+    banner: 'Demo site: payments are simulated, no money is taken.',
+  },
   meta: {
     title: 'OCD Live — Book your live in Lomé',
     description:

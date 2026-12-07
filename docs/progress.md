@@ -672,6 +672,18 @@ Recorded per batch from the first feature built with the team: pass-through rate
 - Checked: a deploy started from the fix branch is refused by the environment's "main only" rule, as intended.
 - Review (reviewer agent, "Ready after small fixes"): the phone value is now checked before it becomes a job output (a pasted line break could have added a second, unchecked version); the check job no longer records a deployment of its own (`deployment: false`); comment and runbook updated.
 
+## Staging open, with a "demo site" banner (in review)
+
+**2026-12-05:** after the fix above, the first deploy to `https://ocdlive.duckdns.org` ran by itself after the merge: 11 migrations, the seed once, HTTPS from Let's Encrypt, and the outside check passed.
+
+**Product owner, 2026-12-07:** typing the site password on every visit was a burden. Options discussed: keep the lock (with a password easier to remember), open only the public pages, or open everything. Chosen: **open the site, keep a password on the email inbox only.**
+
+- **Web:** a "Site de démonstration : les paiements sont simulés, aucun argent n’est débité." banner (and in English) at the top of every page, shown only in builds with simulated payments (staging, development), never in production.
+- **Caddy:** the password now covers `/mailpit/` only (its emails show customers' details). `noindex` and the `robots.txt` that refuses search engines stay.
+- **Accepted on staging:** anyone who finds the address can make bookings paid by simulation, or sign in as a seller with the code shown on screen. Only test data; staging can be reset.
+- **Outside check** (after each deploy and in CI): the site is open and shows the banner in French and English; the inbox and its API refuse no password and a wrong one; `robots.txt` refuses everything.
+- **Tests:** 2 web tests (banner in both languages; absent with real payments). Web: 83.
+
 ## Then: Phase 4 — Payments
 
 Real provider adapter (Hub2 / FedaPay / PayDunya, depending on Bovann Group's choice), signed webhooks, reconciliation job, card redirect flow, for bookings and for sellers' passes. Needs: the provider's sandbox credentials.

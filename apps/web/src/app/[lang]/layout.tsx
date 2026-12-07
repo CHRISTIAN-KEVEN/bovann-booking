@@ -5,6 +5,7 @@ import '@fontsource-variable/inter';
 import '@fontsource/poppins/600.css';
 import '@fontsource/poppins/700.css';
 import '@fontsource/poppins/800.css';
+import { DemoBanner } from '@/components/DemoBanner';
 import { FlowProvider } from '@/components/FlowProvider';
 import { LOCALES, isLocale } from '@/i18n/config';
 import { I18nProvider } from '@/i18n/I18nProvider';
@@ -48,6 +49,7 @@ export default async function RootLayout({
   return (
     <html lang={lang}>
       <body>
+        <DemoBanner locale={lang} />
         <I18nProvider locale={lang} messages={MESSAGES[lang]}>
           <FlowProvider>{children}</FlowProvider>
         </I18nProvider>

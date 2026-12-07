@@ -1,5 +1,7 @@
-# Staging front door: automatic HTTPS (Let's Encrypt), one password for the whole site,
-# kept out of search engines. The API and the Mailpit inbox share the site's address.
+# Staging front door: automatic HTTPS (Let's Encrypt), kept out of search engines. The site and
+# the API are open (product owner, 2026-12-07: the password on every visit was a burden; every
+# page shows a "demo site" banner instead). Only the Mailpit inbox, which shows the details in the
+# emails staging sends, keeps a password.
 {
 	# Empty on the server (real certificates). The CI smoke test sets CADDY_TLS=local_certs.
 	{$CADDY_TLS:}
@@ -15,35 +17,32 @@
 		-Server
 	}
 
-	# Health check for the deploy script and uptime monitors (no password, no data).
+	# Health check for the deploy script and uptime monitors (no data).
 	handle /healthz {
 		rewrite * /health/ready
 		reverse_proxy api:3001
 	}
 
-	# Everything else needs the site password. basic_auth sits INSIDE this handle on purpose:
-	# Caddy runs basic_auth before any handle block in the same scope, wherever it is written.
-	handle {
+	handle /robots.txt {
+		respond "User-agent: *
+Disallow: /
+" 200
+	}
+
+	# The email inbox: password required. basic_auth sits INSIDE this handle on purpose: Caddy runs
+	# basic_auth before any handle block in the same scope, wherever it is written.
+	handle /mailpit* {
 		basic_auth {
 			{$STAGING_AUTH_USER} {$STAGING_AUTH_HASH}
 		}
+		reverse_proxy mailpit:8025
+	}
 
-		handle /robots.txt {
-			respond "User-agent: *
-Disallow: /
-" 200
-		}
+	handle /api/* {
+		reverse_proxy api:3001
+	}
 
-		handle /api/* {
-			reverse_proxy api:3001
-		}
-
-		handle /mailpit* {
-			reverse_proxy mailpit:8025
-		}
-
-		handle {
-			reverse_proxy web:3000
-		}
+	handle {
+		reverse_proxy web:3000
 	}
 }

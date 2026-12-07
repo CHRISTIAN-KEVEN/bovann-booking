@@ -27,18 +27,18 @@ The product owner is Keven. He wants to understand decisions, not copy code.
 
 ## Current status (keep this section short; update it in every PR)
 
-_As of 2026-12-05, branch `fix/deploy-reads-staging-settings` (the deploy now sees the staging server's settings)._
+_As of 2026-12-07, branch `chore/staging-open-demo-banner` (staging open without a password, "demo site" banner)._
 
 - **Built:**
   - Customer booking flow: mode, calendar, slots and packages, details, simulated payment, confirmation, receipt, "Retrouver ma réservation".
   - Admin: bookings, calendar, packages and prices, spaces and hours, clients, payments, users, emails.
   - Emails (Gmail SMTP, outbox worker). French and English everywhere.
-  - Staging deployment: Docker images, Compose stack with Caddy (HTTPS, site password, noindex), Mailpit, nightly backups, auto-deploy after CI on `main`, smoke test.
+  - Staging deployment: Docker images, Compose stack with Caddy (HTTPS, open site with a "demo" banner, password on the email inbox only, noindex), Mailpit, nightly backups, auto-deploy after CI on `main`, smoke test.
   - Agent team (see "How we work"): tester, coder and reviewer agents, spec template, `docs/PLAN.md`, locked acceptance tests (hook + CI), Playwright end-to-end tests in CI.
   - Live directory: the "En direct" wall, seller sign-in by code (simulated sender), posting and staff review with review hours, and **passes: a monthly or annual pass is required to post** (single-live payment switched off).
 - **Next:**
   1. Keven's next feature: the first one through the full agent loop, supervised.
-  2. Staging on Keven's Contabo server at `ocdlive.duckdns.org` (until the production domain is bought): server, DuckDNS name and GitHub settings are ready (2026-12-05); the first deploy waits for this fix, then the architect runs and checks it.
+  2. Staging is live at `https://ocdlive.duckdns.org` (Keven's Contabo server, since 2026-12-05). Left: Keven's admin account, then the client's.
   3. Categories: the booking form uses the shared category list with "Autre"; admin list of typed categories.
   4. Later, offered and not yet requested: block a seller, automatic blocking.
 - **Blocked on Bovann:** the real payment provider (Phase 4) and the WhatsApp/SMS provider.

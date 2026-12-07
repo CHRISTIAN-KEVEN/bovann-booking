@@ -94,7 +94,7 @@ STAGING_AUTH_HASH='${SITE_HASH}'
 EOF
   chown deploy:deploy "${APP_DIR}/.env"
   echo
-  echo "Site password for https://${DOMAIN} (user: bovann). Shown once, store it in your password manager:"
+  echo "Email inbox password for https://${DOMAIN}/mailpit/ (user: bovann). Shown once, store it in your password manager:"
   echo "    ${SITE_PASSWORD}"
   echo
 fi
