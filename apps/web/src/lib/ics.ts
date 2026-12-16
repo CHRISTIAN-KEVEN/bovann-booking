@@ -19,10 +19,11 @@ export function bookingToIcs(
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    `PRODID:-//Bovann OCD Live//Reservation//${locale.toUpperCase()}`,
+    `PRODID:-//OCD Live//Reservation//${locale.toUpperCase()}`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
+    // Internal id, never shown: kept as it was so a booking added again updates the same event.
     `UID:${booking.reference}@bovann-ocd-live`,
     `DTSTAMP:${stamp(nowIso)}`,
     `DTSTART:${stamp(first.start)}`,

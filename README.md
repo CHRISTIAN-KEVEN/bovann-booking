@@ -82,7 +82,7 @@ Next.js only lets other addresses use its development server if they are listed 
    SMTP_SECURE=true
    SMTP_USER=your.address@gmail.com
    SMTP_PASSWORD=the-16-character-app-password
-   EMAIL_FROM="Bovann OCD Live <your.address@gmail.com>"
+   EMAIL_FROM="OCD Live <your.address@gmail.com>"
    ```
 3. Restart the API, then in the admin open **Paramètres → Envoi des e-mails → Envoyer le test**.
 

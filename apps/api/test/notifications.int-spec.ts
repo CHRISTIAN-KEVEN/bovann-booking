@@ -268,7 +268,7 @@ describe('emails for studio actions', () => {
 describe('admin settings and test email', () => {
   it('reports the sending settings and the queue', async () => {
     const res = await staff.get('/notifications/settings').expect(200);
-    expect(res.body).toMatchObject({ enabled: true, from: 'Bovann OCD Live <test@example.test>' });
+    expect(res.body).toMatchObject({ enabled: true, from: 'OCD Live <test@example.test>' });
     expect(typeof res.body.pending).toBe('number');
   });
 
@@ -277,7 +277,7 @@ describe('admin settings and test email', () => {
     const me = (await owner.get('/auth/me').expect(200)).body as { email: string };
     const ok = await owner.post('/notifications/test', {}).expect(200);
     expect(ok.body.to).toBe(me.email);
-    expect(mailer.sent.at(-1)!.subject).toBe('Test d’envoi · Bovann OCD Live');
+    expect(mailer.sent.at(-1)!.subject).toBe('Test d’envoi · OCD Live');
 
     mailer.failWith = {
       code: 'EAUTH',

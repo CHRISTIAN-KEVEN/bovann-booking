@@ -187,7 +187,7 @@ function layout(o: {
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid ${C.border};border-radius:14px;overflow:hidden">
         <tr><td style="background:${C.ink};padding:18px 28px;color:#ffffff;font-size:16px;font-weight:700">
-          <span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${C.live};margin-right:8px"></span>Bovann OCD Live
+          <span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${C.live};margin-right:8px"></span>OCD Live
         </td></tr>
         <tr><td style="padding:24px 28px 0">
           <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:${C.ink}">${escapeHtml(o.title)}</h1>
@@ -272,11 +272,11 @@ function customerFooter(ctx: TemplateContext, locale: Locale = 'fr'): string {
   if (locale === 'en') {
     return ctx.contactPhone
       ? `A question? Call the studio on ${ctx.contactPhone}. This email is sent automatically: please don’t reply to it if you need a quick answer.`
-      : 'This email is sent automatically by Bovann OCD Live.';
+      : 'This email is sent automatically by OCD Live.';
   }
   return ctx.contactPhone
     ? `Une question${NB}? Appelez le studio au ${ctx.contactPhone}. Cet e-mail est envoyé automatiquement : merci de ne pas y répondre si vous attendez une réponse rapide.`
-    : 'Cet e-mail est envoyé automatiquement par Bovann OCD Live.';
+    : 'Cet e-mail est envoyé automatiquement par OCD Live.';
 }
 
 export function renderEmail(
@@ -327,7 +327,7 @@ export function renderEmail(
         title: 'Votre réservation est confirmée',
         intro: [
           `Bonjour ${p.customer.fullName},`,
-          `Merci${NB}! Votre séance au studio Bovann OCD Live est confirmée. Conservez cet e-mail${NB}: la référence vous sera demandée.`,
+          `Merci${NB}! Votre séance au studio OCD Live est confirmée. Conservez cet e-mail${NB}: la référence vous sera demandée.`,
         ],
         sections: [
           { heading: 'Votre séance', rows: sessionRows(p, true) },
@@ -395,7 +395,7 @@ function customerConfirmedEn(p: NotificationPayload, ctx: TemplateContext): Rend
     title: 'Your booking is confirmed',
     intro: [
       `Hello ${p.customer.fullName},`,
-      'Thank you! Your session at the Bovann OCD Live studio is confirmed. Keep this email: you’ll be asked for the reference.',
+      'Thank you! Your session at the OCD Live studio is confirmed. Keep this email: you’ll be asked for the reference.',
     ],
     sections: [
       { heading: 'Your session', rows: sessionRows(p, true, en) },
@@ -436,7 +436,7 @@ function customerCancelledEn(p: NotificationPayload, ctx: TemplateContext): Rend
 
 /** A short email to check the sending settings from the admin. */
 export function renderTestEmail(to: string, ctx: TemplateContext): RenderedEmail {
-  return build('Test d’envoi · Bovann OCD Live', {
+  return build('Test d’envoi · OCD Live', {
     preheader: 'Les e-mails de réservation partent correctement.',
     title: 'Les e-mails fonctionnent',
     intro: [

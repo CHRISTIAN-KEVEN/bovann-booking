@@ -271,7 +271,7 @@ describe('tokens and calendar file', () => {
     expect(ics).toContain('DTEND:20261112T183000Z');
     expect(ics).toContain('UID:BOV-2611-AAAAA@bovann-ocd-live');
     expect(ics.split('\r\n')[0]).toBe('BEGIN:VCALENDAR');
-    expect(ics).toContain('SUMMARY:Session live Bovann OCD Live (En studio)');
+    expect(ics).toContain('SUMMARY:Session live OCD Live (En studio)');
   });
 
   it('writes the calendar entry in English for English pages', () => {
@@ -286,7 +286,7 @@ describe('tokens and calendar file', () => {
       slots: [{ start: '2026-11-12T12:30:00.000Z', end: '2026-11-12T15:30:00.000Z' }],
     } as unknown as BookingDto;
     const ics = bookingToIcs(booking, tFor('en'), 'en', '2026-11-08T21:00:00.000Z');
-    expect(ics).toContain('SUMMARY:Bovann OCD Live session (Virtual)');
+    expect(ics).toContain('SUMMARY:OCD Live session (Virtual)');
     expect(ics).toContain('DESCRIPTION:Reference BOV-2611-AAAAA · 2 slots · 12:30 – 15:30');
   });
 });

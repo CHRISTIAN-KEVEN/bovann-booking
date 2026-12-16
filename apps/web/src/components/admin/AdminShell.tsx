@@ -231,7 +231,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <header className={styles.topbar}>
             <span className={styles.brand}>
               <span className={styles.liveDot} aria-hidden="true" />
-              Bovann OCD Live
+              OCD Live
             </span>
             <button
               type="button"
@@ -251,7 +251,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           >
             <span className={styles.brand}>
               <span className={styles.liveDot} aria-hidden="true" />
-              Bovann OCD Live
+              OCD Live
             </span>
             {value.spaces.length > 1 ? (
               <label className={styles.spacePicker}>
