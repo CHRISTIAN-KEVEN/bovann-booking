@@ -268,7 +268,7 @@ describe('emails for studio actions', () => {
 describe('admin settings and test email', () => {
   it('reports the sending settings and the queue', async () => {
     const res = await staff.get('/notifications/settings').expect(200);
-    expect(res.body).toMatchObject({ enabled: true, from: 'Bovann OCD Live <test@example.test>' });
+    expect(res.body).toMatchObject({ enabled: true, from: 'OCD Live <test@example.test>' });
     expect(typeof res.body.pending).toBe('number');
   });
 

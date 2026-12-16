@@ -68,7 +68,7 @@ const envSchema = z
     SMTP_USER: z.string().min(1).optional(),
     /** For Gmail: an App Password (16 characters), never the account password. */
     SMTP_PASSWORD: z.string().min(1).optional(),
-    /** Sender shown to recipients, e.g. "Bovann OCD Live <reservations@example.com>". */
+    /** Sender shown to recipients, e.g. "OCD Live <reservations@example.com>". */
     EMAIL_FROM: z.string().min(3).optional(),
     /** Where replies go (optional; defaults to the sender). */
     EMAIL_REPLY_TO: z.string().email().optional(),

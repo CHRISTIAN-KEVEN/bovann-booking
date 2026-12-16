@@ -269,7 +269,7 @@ describe('tokens and calendar file', () => {
     const ics = bookingToIcs(booking, tFor(), 'fr', '2026-11-08T21:00:00.000Z');
     expect(ics).toContain('DTSTART:20261112T123000Z');
     expect(ics).toContain('DTEND:20261112T183000Z');
-    expect(ics).toContain('UID:BOV-2611-AAAAA@ocd-live');
+    expect(ics).toContain('UID:BOV-2611-AAAAA@bovann-ocd-live');
     expect(ics.split('\r\n')[0]).toBe('BEGIN:VCALENDAR');
     expect(ics).toContain('SUMMARY:Session live OCD Live (En studio)');
   });

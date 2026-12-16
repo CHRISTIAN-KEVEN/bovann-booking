@@ -15,7 +15,7 @@ import { formulaOf, longDate, readablePhone, timesOf } from '../notification/tem
 /**
  * Booking receipt ("Reçu de réservation") for customers: a one-page PDF with the reference, the
  * session, what was paid and how to find the booking again. It is not an invoice (no tax
- * details); Dady-K Group issues invoices separately if a customer needs one.
+ * details); the company named on it issues invoices separately if a customer needs one.
  */
 export interface ReceiptData {
   booking: NotificationPayload;

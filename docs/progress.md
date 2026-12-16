@@ -700,6 +700,7 @@ Recorded per batch from the first feature built with the team: pass-through rate
 - **Left on purpose:** booking references keep their `BOV-` prefix (changing it would mix two formats in existing bookings and links); the Mailpit inbox user stays `bovann` (set in the server's `.env`); data already in the staging database (the seeded owner address `owners@bovann.invalid`, emails sent before) is not rewritten.
 - **To confirm before launch:** that Dady-K Group is the right legal entity for the terms and the receipt (a lawyer was already to review the terms).
 - **Tests:** web 83 and API unit 92 pass; the calendar-file and test-email assertions follow the new text.
+- Review (reviewer agent, "Ready after small fixes"): the README's example sender still said "Bovann OCD Live" (copied into real emails) and is fixed; admin tab titles end in "OCD Live"; the calendar event's internal id is kept, so a booking added again updates the same event; `requirements.md` notes that the merchant account, terms and receipt must name the same company. **Keven: check `EMAIL_FROM` in your own `apps/api/.env`.**
 
 ## Then: Phase 4 — Payments
 

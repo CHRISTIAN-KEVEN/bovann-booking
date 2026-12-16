@@ -9,7 +9,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const title = serverT((await params).lang)('adminAuth.meta');
   return {
-    title: { default: title, template: `%s · ${title}` },
+    title: { default: title, template: `%s · ${title} OCD Live` },
     // The admin area must never appear in search engines.
     robots: { index: false, follow: false },
   };

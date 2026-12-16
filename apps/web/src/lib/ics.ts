@@ -23,7 +23,8 @@ export function bookingToIcs(
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${booking.reference}@ocd-live`,
+    // Internal id, never shown: kept as it was so a booking added again updates the same event.
+    `UID:${booking.reference}@bovann-ocd-live`,
     `DTSTAMP:${stamp(nowIso)}`,
     `DTSTART:${stamp(first.start)}`,
     `DTEND:${stamp(last.end)}`,

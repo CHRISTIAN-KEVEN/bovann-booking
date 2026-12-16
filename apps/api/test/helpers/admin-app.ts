@@ -109,7 +109,7 @@ export async function signedIn(
 /** Records emails instead of sending them; can be told to fail. */
 export class FakeMailer implements Mailer {
   readonly enabled = true;
-  readonly from = 'Bovann OCD Live <test@example.test>';
+  readonly from = 'OCD Live <test@example.test>';
   sent: OutgoingEmail[] = [];
   failWith: unknown = null;
 

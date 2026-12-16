@@ -1,11 +1,10 @@
 # Bovann OCD Live — Requirements
 
-_Last updated 2026-11-10_
+_Last updated 2026-12-16_
 
 ## Context
 
 - **Brand (2026-12-16):** the product shows only "OCD Live"; the text "Bovann" is not shown to users. The company named on the terms, the receipt and the footer is **Dady-K Group** (legal entity to confirm before launch).
-
 - Booking system for a livestream studio / venue operated by **Bovann Group (registered in Togo)**
 - In person = studio in Lomé, Togo; virtual = remote session
 - Primary language: French
@@ -161,6 +160,7 @@ Sellers who are live on TikTok or Facebook list their live on the OCD Live site.
 ## Payments
 
 - Merchant: Bovann Group (Togo). Bovann Group will request quotes and open the merchant account.
+- **To decide before launch (2026-12-16):** the terms and the receipt now name Dady-K Group. The merchant account, the terms and the receipt must name the same company, or customers see one name on the receipt and another on their Mobile Money statement.
 - Shortlist: Hub2, FedaPay, PayDunya (see payment-providers-analysis.md)
 
 ## Open assumptions (to confirm)
