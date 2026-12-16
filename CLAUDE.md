@@ -27,7 +27,7 @@ The product owner is Keven. He wants to understand decisions, not copy code.
 
 ## Current status (keep this section short; update it in every PR)
 
-_As of 2026-12-07, branch `chore/staging-open-demo-banner` (staging open without a password, "demo site" banner)._
+_As of 2026-12-16, branch `chore/remove-bovann-visible` (no "Bovann" in anything users see; "Dady-K Group" on the terms and receipt)._
 
 - **Built:**
   - Customer booking flow: mode, calendar, slots and packages, details, simulated payment, confirmation, receipt, "Retrouver ma réservation".

@@ -60,7 +60,7 @@ export default function AdminPasswordPage() {
       <form className={styles.authCard} onSubmit={submit} noValidate>
         <span className={styles.authBrand}>
           <span className={styles.liveDot} aria-hidden="true" />
-          Bovann OCD Live
+          OCD Live
         </span>
         <h1 className={styles.authTitle}>
           {me.mustChangePassword ? t('adminAuth.chooseTitle') : t('adminAuth.changeTitle')}

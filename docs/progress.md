@@ -690,6 +690,17 @@ Recorded per batch from the first feature built with the team: pass-through rate
   - **Found on the way:** with `E2E_DATABASE_URL` (documented in CLAUDE.md), the test administrator was created in the development database, so the posting journey couldn't sign in. Fixed in `e2e/support/accounts.ts`. CI doesn't use that option, which is why it never failed there.
   - Docs: staging must hold made-up names and phone numbers only (told to the client too); a rollback to before this change fails the banner check; the open `/dev` payment endpoints named; the inbox password change as a copyable block.
 
+## "Bovann" removed from everything users see (in review)
+
+**Product owner, 2026-12-16:** remove the text "Bovann" from the app and deploy. Decided with him: **visible text only** (internal names such as the code packages `@bovann/*`, the `X-Bovann-*` headers, the server's database, user and folders stay, so staging data is untouched); the company on the terms page, the receipt and the footer becomes **"Dady-K Group"**.
+
+- **Site:** the "par Bovann" line under the logo is gone; page titles and descriptions, the admin header and sign-in pages say "OCD Live"; footer "© Dady-K Group · Lomé, Togo"; terms page (FR and EN) names Dady-K Group; the calendar file is `ocd-live-<reference>.ics` with "OCD Live" inside.
+- **Emails:** "OCD Live" in the header, footer, confirmation text and test email; the staging sender is "OCD Live (staging)".
+- **Receipt (PDF):** "par Dady-K Group · Lomé, Togo", and in the file's author field.
+- **Left on purpose:** booking references keep their `BOV-` prefix (changing it would mix two formats in existing bookings and links); the Mailpit inbox user stays `bovann` (set in the server's `.env`); data already in the staging database (the seeded owner address `owners@bovann.invalid`, emails sent before) is not rewritten.
+- **To confirm before launch:** that Dady-K Group is the right legal entity for the terms and the receipt (a lawyer was already to review the terms).
+- **Tests:** web 83 and API unit 92 pass; the calendar-file and test-email assertions follow the new text.
+
 ## Then: Phase 4 — Payments
 
 Real provider adapter (Hub2 / FedaPay / PayDunya, depending on Bovann Group's choice), signed webhooks, reconciliation job, card redirect flow, for bookings and for sellers' passes. Needs: the provider's sandbox credentials.

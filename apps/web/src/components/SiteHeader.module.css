@@ -132,13 +132,6 @@
   color: inherit;
 }
 
-.by {
-  padding-bottom: 3px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-on-ink-muted);
-}
-
 .place {
   display: inline-flex;
   align-items: center;

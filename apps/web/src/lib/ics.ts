@@ -19,11 +19,11 @@ export function bookingToIcs(
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    `PRODID:-//Bovann OCD Live//Reservation//${locale.toUpperCase()}`,
+    `PRODID:-//OCD Live//Reservation//${locale.toUpperCase()}`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${booking.reference}@bovann-ocd-live`,
+    `UID:${booking.reference}@ocd-live`,
     `DTSTAMP:${stamp(nowIso)}`,
     `DTSTART:${stamp(first.start)}`,
     `DTEND:${stamp(last.end)}`,

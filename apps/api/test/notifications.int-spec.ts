@@ -277,7 +277,7 @@ describe('admin settings and test email', () => {
     const me = (await owner.get('/auth/me').expect(200)).body as { email: string };
     const ok = await owner.post('/notifications/test', {}).expect(200);
     expect(ok.body.to).toBe(me.email);
-    expect(mailer.sent.at(-1)!.subject).toBe('Test d’envoi · Bovann OCD Live');
+    expect(mailer.sent.at(-1)!.subject).toBe('Test d’envoi · OCD Live');
 
     mailer.failWith = {
       code: 'EAUTH',

@@ -15,7 +15,7 @@ import { formulaOf, longDate, readablePhone, timesOf } from '../notification/tem
 /**
  * Booking receipt ("Reçu de réservation") for customers: a one-page PDF with the reference, the
  * session, what was paid and how to find the booking again. It is not an invoice (no tax
- * details); Bovann Group issues invoices separately if a customer needs one.
+ * details); Dady-K Group issues invoices separately if a customer needs one.
  */
 export interface ReceiptData {
   booking: NotificationPayload;
@@ -51,7 +51,7 @@ const TEXT = {
     at: 'à',
     title: (ref: string) => `Reçu de réservation ${ref}`,
     subject: 'Reçu de réservation',
-    by: 'par Bovann Group · Lomé, Togo',
+    by: 'par Dady-K Group · Lomé, Togo',
     heading: 'REÇU DE RÉSERVATION',
     number: (ref: string) => `N° ${ref}`,
     issued: (when: string) => `Émis le ${when}`,
@@ -90,7 +90,7 @@ const TEXT = {
     at: 'at',
     title: (ref: string) => `Booking receipt ${ref}`,
     subject: 'Booking receipt',
-    by: 'by Bovann Group · Lomé, Togo',
+    by: 'by Dady-K Group · Lomé, Togo',
     heading: 'BOOKING RECEIPT',
     number: (ref: string) => `No. ${ref}`,
     issued: (when: string) => `Issued on ${when}`,
@@ -221,7 +221,7 @@ export function renderReceiptPdf(d: ReceiptData, ctx: ReceiptContext): Promise<B
     lang: locale,
     info: {
       Title: x.title(b.reference),
-      Author: 'OCD Live — Bovann Group',
+      Author: 'OCD Live — Dady-K Group',
       Subject: x.subject,
     },
   });

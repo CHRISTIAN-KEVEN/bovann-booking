@@ -45,7 +45,7 @@ export default function AdminSignInPage() {
       <form className={styles.authCard} onSubmit={submit} noValidate>
         <span className={styles.authBrand}>
           <span className={styles.liveDot} aria-hidden="true" />
-          Bovann OCD Live
+          OCD Live
         </span>
         <h1 className={styles.authTitle}>{t('adminAuth.title')}</h1>
         {error ? (

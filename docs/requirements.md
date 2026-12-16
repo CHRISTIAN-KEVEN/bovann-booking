@@ -4,6 +4,8 @@ _Last updated 2026-11-10_
 
 ## Context
 
+- **Brand (2026-12-16):** the product shows only "OCD Live"; the text "Bovann" is not shown to users. The company named on the terms, the receipt and the footer is **Dady-K Group** (legal entity to confirm before launch).
+
 - Booking system for a livestream studio / venue operated by **Bovann Group (registered in Togo)**
 - In person = studio in Lomé, Togo; virtual = remote session
 - Primary language: French

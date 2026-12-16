@@ -39,7 +39,7 @@ function ConditionsFr() {
           <section>
             <h2>1. Le service</h2>
             <p>
-              OCD Live est un studio de lives exploité par Bovann Group à Lomé (Togo). Il met à
+              OCD Live est un studio de lives exploité par Dady-K Group à Lomé (Togo). Il met à
               votre disposition un studio, une régie et une équipe pour réaliser vos lives de vente,
               selon deux formats&nbsp;:
             </p>
@@ -131,7 +131,7 @@ function ConditionsFr() {
           <section>
             <h2>7. Contact</h2>
             <p>
-              Studio OCD Live, Bovann Group, Lomé (Togo).
+              Studio OCD Live, Dady-K Group, Lomé (Togo).
               {STUDIO_PHONE ? (
                 <>
                   {' '}
@@ -166,7 +166,7 @@ function ConditionsEn() {
           <section>
             <h2>1. The service</h2>
             <p>
-              OCD Live is a live-streaming studio run by Bovann Group in Lomé (Togo). It provides a
+              OCD Live is a live-streaming studio run by Dady-K Group in Lomé (Togo). It provides a
               studio, a control room and a team for your sales lives, in two formats:
             </p>
             <ul>
@@ -253,7 +253,7 @@ function ConditionsEn() {
           <section>
             <h2>7. Contact</h2>
             <p>
-              OCD Live studio, Bovann Group, Lomé (Togo).
+              OCD Live studio, Dady-K Group, Lomé (Togo).
               {STUDIO_PHONE ? (
                 <>
                   {' '}

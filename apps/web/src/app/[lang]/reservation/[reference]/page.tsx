@@ -65,7 +65,7 @@ export default function BookingPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `bovann-${booking.reference}.ics`;
+    a.download = `ocd-live-${booking.reference}.ics`;
     a.click();
     URL.revokeObjectURL(url);
   }

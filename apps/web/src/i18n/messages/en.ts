@@ -27,7 +27,7 @@ export const en: Translation<Messages> = {
   meta: {
     title: 'OCD Live — Book your live in Lomé',
     description:
-      'Go live, we handle the set. Book your live shopping session at Bovann’s OCD Live studio in Lomé, in studio or virtual. Pay by Mobile Money or card.',
+      'Go live, we handle the set. Book your live shopping session at the OCD Live studio in Lomé, in studio or virtual. Pay by Mobile Money or card.',
     home: 'Book your live session',
     date: 'Choose a date',
     slots: 'Choose a time',
@@ -38,8 +38,7 @@ export const en: Translation<Messages> = {
     conditions: 'Booking and cancellation terms',
   },
   header: {
-    homeLabel: 'OCD Live by Bovann, home',
-    by: 'by Bovann',
+    homeLabel: 'OCD Live, home',
     place: 'Studio · Lomé, Togo',
     myBooking: 'My booking',
     sections: 'Sections',
@@ -50,7 +49,7 @@ export const en: Translation<Messages> = {
     nav: 'Useful links',
     find: 'Find my booking',
     conditions: 'Booking and cancellation terms',
-    copy: '© {year} Bovann Group · Lomé, Togo',
+    copy: '© {year} Dady-K Group · Lomé, Togo',
   },
   home: {
     kicker: 'Live shopping studio in Lomé',
@@ -466,7 +465,7 @@ export const en: Translation<Messages> = {
     receiptFile: 'receipt',
   },
   ics: {
-    summary: 'Bovann OCD Live session ({mode})',
+    summary: 'OCD Live session ({mode})',
     description: 'Reference {reference} · {what} · {times}',
   },
   find: {

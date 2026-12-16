@@ -23,7 +23,6 @@ export function SiteHeader({
       <div className={styles.inner}>
         <Link href="/" className={styles.brand} aria-label={t('header.homeLabel')}>
           <Logo height={44} className={styles.logo} />
-          <span className={styles.by}>{t('header.by')}</span>
         </Link>
         {section && (
           <nav aria-label={t('header.sections')} className={styles.sections}>

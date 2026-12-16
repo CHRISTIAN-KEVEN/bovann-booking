@@ -25,7 +25,7 @@ export const fr = {
   meta: {
     title: 'OCD Live — Réservez votre live à Lomé',
     description:
-      'Passez en direct, on s’occupe du plateau. Réservez votre live shopping au studio OCD Live de Bovann à Lomé, en studio ou en virtuel. Paiement Mobile Money ou carte.',
+      'Passez en direct, on s’occupe du plateau. Réservez votre live shopping au studio OCD Live à Lomé, en studio ou en virtuel. Paiement Mobile Money ou carte.',
     home: 'Réservez votre session live',
     date: 'Choisir une date',
     slots: 'Choisir un créneau',
@@ -36,8 +36,7 @@ export const fr = {
     conditions: 'Conditions de réservation et d’annulation',
   },
   header: {
-    homeLabel: 'OCD Live par Bovann, accueil',
-    by: 'par Bovann',
+    homeLabel: 'OCD Live, accueil',
     place: 'Studio · Lomé, Togo',
     myBooking: 'Ma réservation',
     sections: 'Rubriques',
@@ -48,7 +47,7 @@ export const fr = {
     nav: 'Liens utiles',
     find: 'Retrouver ma réservation',
     conditions: 'Conditions de réservation et d’annulation',
-    copy: '© {year} Bovann Group · Lomé, Togo',
+    copy: '© {year} Dady-K Group · Lomé, Togo',
   },
   home: {
     kicker: 'Studio de live shopping à Lomé',
@@ -472,7 +471,7 @@ export const fr = {
     receiptFile: 'recu',
   },
   ics: {
-    summary: 'Session live Bovann OCD Live ({mode})',
+    summary: 'Session live OCD Live ({mode})',
     description: 'Référence {reference} · {what} · {times}',
   },
   find: {
